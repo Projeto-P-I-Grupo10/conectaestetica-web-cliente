@@ -20,6 +20,7 @@ import AdminEnderecos from "../pages/AdminEnderecos";
 import AdminAreas from "../pages/AdminAreas";
 import AdminAdministradores from "../pages/AdminAdministradores";
 import AdminAlunos from "../pages/AdminAlunos";
+import AdminCompras from "../pages/AdminCompras";
 
 export const router = createBrowserRouter([
   {
@@ -100,6 +101,10 @@ export const router = createBrowserRouter([
   {
     path: "Admin/Areas",
     element: <AdminAreas />,
+  },
+    {
+    path: "Admin/Compras",
+    element: <AdminCompras />,
   },
 
   {

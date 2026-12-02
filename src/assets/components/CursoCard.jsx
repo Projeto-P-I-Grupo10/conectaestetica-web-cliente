@@ -16,7 +16,6 @@ export default function CursoCard({
         })
       : null;
 
-  // 🔥 resolve imagem (URL ou arquivo local)
   const imagemFinal = imagem?.startsWith("http")
     ? imagem
     : imagem

@@ -7,14 +7,16 @@ export async function cadastrarUsuario(dados) {
     senha: dados.senha,
     telefone: dados.telefone,
     tipoUsuario: "CLIENTE",
-    endereco: [{
-      cep: dados.cep,
-      cidade: dados.cidade,
-      numero: dados.numero,
-      uf: dados.estado,
-      rua: dados.logradouro,
-      complemento: dados.complemento,
-    }]
+    endereco: [
+      {
+        cep: dados.cep,
+        cidade: dados.cidade,
+        numero: dados.numero,
+        uf: dados.estado,
+        rua: dados.logradouro,
+        complemento: dados.complemento,
+      },
+    ],
   });
 }
 
@@ -31,65 +33,65 @@ export async function loginService({ email, senha }) {
   }
 }
 
-export async function detalharUsuario(id)
-{
-     return await api.get(`/usuarios/${id}`)
-    .then(response => {
+export async function detalharUsuario(id) {
+  return await api
+    .get(`/usuarios/${id}`)
+    .then((response) => {
       return response.data;
     })
-    .catch(error => {
-    console.error("Erro:", error.response?.data || error.message);
+    .catch((error) => {
+      console.error("Erro:", error.response?.data || error.message);
     });
 }
 
-export async function atualizarUsuario(usuario,id)
-{
-    return await api.put(`/usuarios/${id}`, {
-    nome: usuario?.nome,
-    email: usuario?.email,
-    telefone: usuario?.telefone,
-  })
-    .then(response => {
+export async function atualizarUsuario(usuario, id) {
+  return await api
+    .put(`/usuarios/${id}`, {
+      nome: usuario?.nome,
+      email: usuario?.email,
+      telefone: usuario?.telefone,
+    })
+    .then((response) => {
       return response.data;
     })
-    .catch(error => {
-    console.error("Erro:", error.response?.data || error.message);
+    .catch((error) => {
+      console.error("Erro:", error.response?.data || error.message);
     });
 }
 
-export async function verificarSenhaUsuario(senhaAtual,id)
-{
-    return await api.post(`/usuarios/${id}/verificar-senha`, {
-    senhaAtual: senhaAtual,
-  })
-    .then(response => {
+export async function verificarSenhaUsuario(senhaAtual, id) {
+  return await api
+    .post(`/usuarios/${id}/verificar-senha`, {
+      senhaAtual: senhaAtual,
+    })
+    .then((response) => {
       return response;
     })
-    .catch(error => {
-    console.error("Erro:", error.response?.data || error.message);
+    .catch((error) => {
+      console.error("Erro:", error.response?.data || error.message);
     });
 }
 
-export async function atualizarSenhaUsuario(novaSenha,id)
-{
-    return await api.patch(`/usuarios/${id}/senha`, {
-    novaSenha: novaSenha,
-  })
-    .then(response => {
+export async function atualizarSenhaUsuario(novaSenha, id) {
+  return await api
+    .patch(`/usuarios/${id}/senha`, {
+      novaSenha: novaSenha,
+    })
+    .then((response) => {
       return response;
     })
-    .catch(error => {
-    console.error("Erro:", error.response?.data || error.message);
+    .catch((error) => {
+      console.error("Erro:", error.response?.data || error.message);
     });
 }
 
 export async function listarTurmasCompradasPorUsuario(id) {
   return await api
     .get(`/usuarios/${id}/turmas-compradas-por-usuario`)
-    .then(response => {
+    .then((response) => {
       return response.data;
     })
-    .catch(error => {
+    .catch((error) => {
       console.error("Erro:", error.response?.data || error.message);
     });
 }
@@ -102,10 +104,10 @@ export async function listarUsuarios(page = 0, size = 20) {
         size,
       },
     })
-    .then(response => {
+    .then((response) => {
       return response.data;
     })
-    .catch(error => {
+    .catch((error) => {
       console.error("Erro:", error.response?.data || error.message);
     });
 }
@@ -118,4 +120,18 @@ export async function solicitarRecuperacaoSenha(email) {
 
 export async function redefinirSenhaComToken(token, novaSenha) {
   return await api.post("/usuarios/redefinir-senha", { token, novaSenha });
+}
+
+export async function listarUsuariosQueCompraramCurso() {
+  return await api
+    .get("/usuarios/usuarios-que-compraram-curso")
+    .then((response) => {
+      
+      if (response.status === 204) return [];
+      return response.data;
+    })
+    .catch((error) => {
+      console.error("Erro:", error.response?.data || error.message);
+      return [];
+    });
 }

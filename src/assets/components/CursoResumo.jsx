@@ -43,8 +43,6 @@ export default function CursoResumo({ id, avaliacaoCurso }) {
 
         <p className="text-lg font-bold">{precoFormatado}</p>
 
-        <p className="text-sm text-gray-500">Parcele em até 10x sem juros</p>
-
         {/* ESTRELAS */}
         <div>
           <div className="flex">

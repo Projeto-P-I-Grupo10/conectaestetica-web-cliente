@@ -8,6 +8,7 @@ import {
   MapPin,
   BookMarked,
   ChevronDown,
+  ShoppingCart,
 } from "lucide-react";
 
 import { useState } from "react";
@@ -99,6 +100,23 @@ export default function SidebarAdmin() {
       >
         <LayoutDashboard size={22} />
         <span className="font-medium">Dashboard</span>
+      </button>
+
+      {/* COMPRAS */}
+      <button
+        onClick={() => navigate("/admin/compras")}
+        className={`
+          w-full flex items-center gap-4 px-5 py-4 rounded-2xl mt-2
+          transition-all duration-300
+          ${
+            location.pathname === "/admin/compras"
+              ? "bg-[#c9a46c] text-white"
+              : "text-[#3d2b1f] hover:bg-[#faf8f6]"
+          }
+        `}
+      >
+        <ShoppingCart size={22} />
+        <span className="font-medium">Compras</span>
       </button>
 
       {/* USUÁRIOS */}

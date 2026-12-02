@@ -155,7 +155,6 @@ export default function CursoDetalhe() {
                   {precoFormatado}
                 </h2>
 
-                <p className="text-gray-500 mt-2">ou 10x sem juros</p>
               </div>
 
               {/* BOTÕES */}
