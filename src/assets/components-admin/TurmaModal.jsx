@@ -6,6 +6,7 @@ import { cadastrarTurma, editarTurma } from "../service/turmas";
 
 const COR_PRIMARIA = "#c9a46c";
 const LISTA_VAZIA = [];
+const QTD_VAGAS = 20;
 const CLASSE_CAMPO = "w-full border border-[#ece7e2] rounded-2xl px-5 py-4";
 const CLASSE_LABEL = "text-sm text-gray-500 mb-2 block";
 
@@ -15,7 +16,6 @@ const FORM_INICIAL = {
   dataInicio: "",
   dataEncerramento: "",
   preco: "",
-  qtdVagas: "",
   porcentagemLucro: "10",
   cursoId: "",
   enderecoId: "",
@@ -71,7 +71,6 @@ function montarFormulario(turma, cursos, enderecos) {
     dataInicio: turma.dataInicio?.slice(0, 16) || "",
     dataEncerramento: turma.dataEncerramento?.slice(0, 16) || "",
     preco: turma.preco ? String(Math.round(Number(turma.preco) * 100)) : "",
-    qtdVagas: String(turma.qtdVagas || ""),
     porcentagemLucro: turma.porcentagemLucro
       ? String(Number(turma.porcentagemLucro) * 100)
       : "10",
@@ -170,7 +169,7 @@ function TurmaModalConteudo({
         dataInicio: form.dataInicio,
         dataEncerramento: form.dataEncerramento,
         preco: limparMoeda(form.preco),
-        qtdVagas: Number(form.qtdVagas || 0),
+        qtdVagas: QTD_VAGAS,
         cursoAtivo: form.cursoAtivo,
         cursoId: Number(form.cursoId),
         enderecoId: Number(form.enderecoId),
@@ -308,13 +307,6 @@ function TurmaModalConteudo({
 
             <Input
               type="number"
-              label="Quantidade de Vagas (min 20)"
-              value={form.qtdVagas}
-              onChange={(e) => atualizarCampo("qtdVagas", e.target.value)}
-            />
-
-            <Input
-              type="number"
               label="Porcentagem de Lucro (%)"
               value={form.porcentagemLucro}
               onChange={(e) =>
@@ -369,6 +361,7 @@ function Input({ label, value, onChange, type = "text" }) {
   );
 }
 
+/* SELECT */
 function Select({ label, value, onChange, children }) {
   const id = useId();
 
