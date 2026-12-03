@@ -20,6 +20,17 @@ export async function cadastrarUsuario(dados) {
   });
 }
 
+export async function cadastrarFuncionario(dados) {
+  const response = await api.post("/usuarios/funcionarios", {
+    nome: dados.nome,
+    email: dados.email,
+    senha: dados.senha,
+    telefone: dados.telefone,
+  });
+
+  return response.data;
+}
+
 export async function loginService({ email, senha }) {
   try {
     const response = await api.post("/usuarios/login", {
