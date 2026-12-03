@@ -153,6 +153,10 @@ export async function listarClientes(page = 0, size = 20) {
   return response.data;
 }
 
+export async function excluirCliente(id) {
+  await api.delete(`/usuarios/clientes/${id}`);
+}
+
 // Recuperação de senha por e-mail (rotas públicas, usuário não está logado).
 // Aqui o erro é propagado de propósito, para a tela decidir a mensagem.
 export async function solicitarRecuperacaoSenha(email) {
