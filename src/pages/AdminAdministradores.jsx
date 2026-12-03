@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 
 import SidebarAdmin from "../assets/components-admin/SidebarAdmin";
 import UsuariosAdminModal from "../assets/components-admin/usuariosAdminModal";
-import { cadastrarFuncionario } from "../assets/service/usuarios";
+import {
+  cadastrarFuncionario,
+  listarFuncionarios,
+} from "../assets/service/usuarios";
 
 function iniciais(nome = "") {
   return nome
@@ -17,6 +20,39 @@ function iniciais(nome = "") {
 export default function AdminAdministradores() {
   const [funcionarios, setFuncionarios] = useState([]);
   const [modalAberto, setModalAberto] = useState(false);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    let ativo = true;
+
+    async function carregarFuncionarios() {
+      try {
+        setErro("");
+        const resposta = await listarFuncionarios();
+
+        if (ativo) {
+          setFuncionarios(resposta.content);
+        }
+      } catch (error) {
+        console.error("Erro ao carregar funcionários:", error);
+
+        if (ativo) {
+          setErro("Não foi possível carregar os funcionários.");
+        }
+      } finally {
+        if (ativo) {
+          setCarregando(false);
+        }
+      }
+    }
+
+    carregarFuncionarios();
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   async function salvarFuncionario(dados) {
     const funcionario = await cadastrarFuncionario(dados);
@@ -60,7 +96,13 @@ export default function AdminAdministradores() {
               </span>
             </div>
 
-            {funcionarios.length > 0 ? (
+            {carregando ? (
+              <div className="p-10 text-center text-gray-500">
+                Carregando funcionários...
+              </div>
+            ) : erro ? (
+              <div className="p-10 text-center text-red-500">{erro}</div>
+            ) : funcionarios.length > 0 ? (
               funcionarios.map((funcionario) => (
                 <div
                   key={funcionario.id}
@@ -77,13 +119,13 @@ export default function AdminAdministradores() {
                   <span className="text-gray-600">{funcionario.email}</span>
 
                   <span className="w-fit rounded-full bg-[#faf8f6] px-4 py-1.5 text-sm text-[#3d2b1f]">
-                    {funcionario.tipoUsuario || "FUNCIONARIO"}
+                    {funcionario.tipoUsuario}
                   </span>
                 </div>
               ))
             ) : (
               <div className="p-10 text-center text-gray-500">
-                Nenhum funcionário cadastrado nesta sessão.
+                Nenhum funcionário cadastrado.
               </div>
             )}
           </div>

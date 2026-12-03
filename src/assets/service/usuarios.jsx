@@ -31,6 +31,14 @@ export async function cadastrarFuncionario(dados) {
   return response.data;
 }
 
+export async function listarFuncionarios(page = 0, size = 20) {
+  const response = await api.get("/usuarios/funcionarios", {
+    params: { page, size },
+  });
+
+  return response.data;
+}
+
 export async function loginService({ email, senha }) {
   try {
     const response = await api.post("/usuarios/login", {
