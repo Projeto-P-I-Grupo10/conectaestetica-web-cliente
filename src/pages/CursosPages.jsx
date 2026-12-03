@@ -220,11 +220,11 @@ export default function CursosPage() {
                 cursosProximos.length > 0 ? (
                   cursosProximos.map((curso, index) => (
                     <CursoCard
-                      key={`proximo-${index}`}
+                      key={`proximo-${curso.turmaId}`}
                       titulo={curso.nome}
                       preco={null}
-                      avaliacao={4.5}
-                      imagem={null}
+                      avaliacao={Number(curso?.avaliacaoCurso || 0).toFixed(1)}
+                      imagem={curso?.imagem}
                       distancia={curso.distancia}
                       onClick={() => navigate(`/curso/${curso.turmaId}`)}
                     />
