@@ -13,6 +13,7 @@ import {
 
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { logoutUsuario } from "../service/usuarios";
 
 export default function SidebarAdmin() {
   const navigate = useNavigate();
@@ -23,9 +24,21 @@ export default function SidebarAdmin() {
   const [cursosAberto, setCursosAberto] = useState(true);
   const [usuariosAberto, setUsuariosAberto] = useState(false);
 
-  function logout() {
-    localStorage.removeItem("token");
-    window.location.href = "/login";
+  async function logout() {
+    try {
+      await logoutUsuario();
+
+      sessionStorage.removeItem("token");
+      sessionStorage.removeItem("idUsuario");
+      sessionStorage.removeItem("email");
+      sessionStorage.removeItem("nome");
+      sessionStorage.removeItem("tipoUsuario");
+
+      navigate("/login", { replace: true });
+    } catch (error) {
+      console.error("Erro ao encerrar sessão:", error);
+      window.alert("Não foi possível encerrar a sessão. Tente novamente.");
+    }
   }
 
   const cursos = [

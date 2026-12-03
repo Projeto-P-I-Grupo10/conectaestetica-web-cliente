@@ -167,6 +167,10 @@ export async function atualizarCliente(id, dados) {
   return response.data;
 }
 
+export async function logoutUsuario() {
+  await api.post("/usuarios/logout");
+}
+
 // Recuperação de senha por e-mail (rotas públicas, usuário não está logado).
 // Aqui o erro é propagado de propósito, para a tela decidir a mensagem.
 export async function solicitarRecuperacaoSenha(email) {
@@ -181,7 +185,7 @@ export async function listarUsuariosQueCompraramCurso() {
   return await api
     .get("/usuarios/usuarios-que-compraram-curso")
     .then((response) => {
-      
+
       if (response.status === 204) return [];
       return response.data;
     })
