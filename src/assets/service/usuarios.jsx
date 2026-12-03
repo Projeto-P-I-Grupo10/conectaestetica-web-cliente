@@ -145,6 +145,14 @@ export async function listarUsuarios(page = 0, size = 20) {
     });
 }
 
+export async function listarClientes(page = 0, size = 20) {
+  const response = await api.get("/usuarios/clientes", {
+    params: { page, size },
+  });
+
+  return response.data;
+}
+
 // Recuperação de senha por e-mail (rotas públicas, usuário não está logado).
 // Aqui o erro é propagado de propósito, para a tela decidir a mensagem.
 export async function solicitarRecuperacaoSenha(email) {

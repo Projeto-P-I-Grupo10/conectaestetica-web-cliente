@@ -4,7 +4,7 @@ import Swal from "sweetalert2";
 
 import SidebarAdmin from "../assets/components-admin/SidebarAdmin";
 import DeleteModal from "../assets/components-admin/DeleteModal";
-import { listarUsuarios } from "../assets/service/usuarios";
+import { listarClientes } from "../assets/service/usuarios";
 
 function iniciais(nome = "") {
   return nome
@@ -27,13 +27,9 @@ export default function AdminAlunos() {
   useEffect(() => {
     async function carregarAlunos() {
       try {
-        const response = await listarUsuarios(pagina, 20);
+        const response = await listarClientes(pagina, 20);
 
-        const usuariosNaoAdmin = response.content.filter(
-          (usuario) => usuario.tipoUsuario?.toUpperCase() !== "ADMIN",
-        );
-
-        setAlunos(usuariosNaoAdmin);
+        setAlunos(response.content);
         setTotalPaginas(response.totalPages);
       } catch (error) {
         console.error("Erro ao carregar alunos:", error);
