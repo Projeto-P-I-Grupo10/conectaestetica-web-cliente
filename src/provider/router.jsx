@@ -21,6 +21,7 @@ import AdminAreas from "../pages/AdminAreas";
 import AdminAdministradores from "../pages/AdminAdministradores";
 import AdminAlunos from "../pages/AdminAlunos";
 import AdminCompras from "../pages/AdminCompras";
+import RequireRole from "../assets/components/RequireRole";
 
 export const router = createBrowserRouter([
   {
@@ -70,41 +71,78 @@ export const router = createBrowserRouter([
   },
 
   // Area de admin
+  // Área administrativa e operacional
   {
     path: "Admin/Usuariosadmin",
-    element: <AdminAdministradores />,
+    element: (
+      <RequireRole roles={["ADMIN"]}>
+        <AdminAdministradores />
+      </RequireRole>
+    ),
   },
   {
     path: "Admin/UsuariosAlunos",
-    element: <AdminAlunos />,
+    element: (
+      <RequireRole roles={["ADMIN", "FUNCIONARIO"]}>
+        <AdminAlunos />
+      </RequireRole>
+    ),
   },
   {
     path: "Admin/Dashboard",
-    element: <AdminDashboard />,
+    element: (
+      <RequireRole roles={["ADMIN"]}>
+        <AdminDashboard />
+      </RequireRole>
+    ),
   },
   {
     path: "Admin/Cursos",
-    element: <AdminCursos />,
+    element: (
+      <RequireRole roles={["ADMIN", "FUNCIONARIO"]}>
+        <AdminCursos />
+      </RequireRole>
+    ),
   },
   {
     path: "Admin/Professor",
-    element: <AdminProfessor />,
+    element: (
+      <RequireRole roles={["ADMIN", "FUNCIONARIO"]}>
+        <AdminProfessor />
+      </RequireRole>
+    ),
   },
   {
     path: "Admin/Turmas",
-    element: <AdminTurmas />,
+    element: (
+      <RequireRole roles={["ADMIN", "FUNCIONARIO"]}>
+        <AdminTurmas />
+      </RequireRole>
+    ),
   },
   {
     path: "Admin/Endereco",
-    element: <AdminEnderecos />,
+    element: (
+      <RequireRole roles={["ADMIN", "FUNCIONARIO"]}>
+        <AdminEnderecos />
+      </RequireRole>
+    ),
   },
   {
     path: "Admin/Areas",
-    element: <AdminAreas />,
+    element: (
+      <RequireRole roles={["ADMIN", "FUNCIONARIO"]}>
+        <AdminAreas />
+      </RequireRole>
+    ),
   },
-    {
+  {
     path: "Admin/Compras",
-    element: <AdminCompras />,
+    element: (
+      <RequireRole roles={["ADMIN", "FUNCIONARIO"]}>
+        <AdminCompras />
+      </RequireRole>
+    ),
   },
 
   {
