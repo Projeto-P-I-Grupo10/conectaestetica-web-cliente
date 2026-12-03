@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import Swal from "sweetalert2";
 
 import SidebarAdmin from "../assets/components-admin/SidebarAdmin";
+import DeleteModal from "../assets/components-admin/DeleteModal";
 import UsuariosAdminModal from "../assets/components-admin/usuariosAdminModal";
 import {
+  atualizarFuncionario,
   cadastrarFuncionario,
+  excluirFuncionario,
   listarFuncionarios,
 } from "../assets/service/usuarios";
 
@@ -22,6 +26,9 @@ export default function AdminAdministradores() {
   const [modalAberto, setModalAberto] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
+  const [funcionarioSelecionado, setFuncionarioSelecionado] = useState(null);
+  const [deleteModalAberto, setDeleteModalAberto] = useState(false);
+  const [funcionarioExcluir, setFuncionarioExcluir] = useState(null);
 
   useEffect(() => {
     let ativo = true;
@@ -55,8 +62,58 @@ export default function AdminAdministradores() {
   }, []);
 
   async function salvarFuncionario(dados) {
-    const funcionario = await cadastrarFuncionario(dados);
-    setFuncionarios((atuais) => [...atuais, funcionario]);
+    if (funcionarioSelecionado) {
+      const atualizado = await atualizarFuncionario(
+        funcionarioSelecionado.id,
+        dados,
+      );
+
+      setFuncionarios((atuais) =>
+        atuais.map((item) =>
+          item.id === atualizado.id ? atualizado : item,
+        ),
+      );
+      return;
+    }
+
+    const criado = await cadastrarFuncionario(dados);
+    setFuncionarios((atuais) => [...atuais, criado]);
+  }
+
+  async function confirmarExclusao() {
+    if (!funcionarioExcluir) return;
+
+    try {
+      await excluirFuncionario(funcionarioExcluir.id);
+
+      setFuncionarios((atuais) =>
+        atuais.filter((item) => item.id !== funcionarioExcluir.id),
+      );
+      setDeleteModalAberto(false);
+      setFuncionarioExcluir(null);
+
+      await Swal.fire({
+        icon: "success",
+        title: "Funcionário excluído",
+        timer: 1800,
+        showConfirmButton: false,
+      });
+    } catch (error) {
+      console.error("Erro ao excluir funcionário:", error);
+
+      await Swal.fire({
+        icon: "error",
+        title: "Erro ao excluir",
+        text:
+          error?.response?.data?.message ||
+          "Não foi possível excluir o funcionário.",
+      });
+    }
+  }
+
+  function fecharModalFuncionario() {
+    setModalAberto(false);
+    setFuncionarioSelecionado(null);
   }
 
   return (
@@ -72,12 +129,15 @@ export default function AdminAdministradores() {
                   Gerenciar funcionários
                 </h1>
                 <p className="text-lg text-gray-500">
-                  Cadastre funcionários da plataforma.
+                  Cadastre e gerencie os funcionários da plataforma.
                 </p>
               </div>
 
               <button
-                onClick={() => setModalAberto(true)}
+                onClick={() => {
+                  setFuncionarioSelecionado(null);
+                  setModalAberto(true);
+                }}
                 className="flex w-fit items-center gap-3 rounded-2xl bg-[#c9a46c] px-6 py-4 text-white shadow-sm transition hover:bg-[#b89258]"
               >
                 <Plus size={22} />
@@ -87,13 +147,14 @@ export default function AdminAdministradores() {
           </div>
 
           <div className="overflow-hidden rounded-4xl border border-[#ece7e2] bg-white shadow-sm">
-            <div className="grid grid-cols-[80px_1.5fr_1.5fr_180px] gap-4 border-b border-[#ece7e2] bg-[#faf8f6] px-8 py-5">
+            <div className="grid grid-cols-[80px_1.2fr_1.2fr_180px_120px] gap-4 border-b border-[#ece7e2] bg-[#faf8f6] px-8 py-5">
               <span className="text-sm font-medium text-gray-500">Perfil</span>
               <span className="text-sm font-medium text-gray-500">Nome</span>
               <span className="text-sm font-medium text-gray-500">E-mail</span>
               <span className="text-sm font-medium text-gray-500">
                 Tipo de usuário
               </span>
+              <span className="text-sm font-medium text-gray-500">Ações</span>
             </div>
 
             {carregando ? (
@@ -106,7 +167,7 @@ export default function AdminAdministradores() {
               funcionarios.map((funcionario) => (
                 <div
                   key={funcionario.id}
-                  className="grid grid-cols-[80px_1.5fr_1.5fr_180px] items-center gap-4 border-b border-[#f3efea] px-8 py-6"
+                  className="grid grid-cols-[80px_1.2fr_1.2fr_180px_120px] items-center gap-4 border-b border-[#f3efea] px-8 py-6"
                 >
                   <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#ece7e2] bg-[#faf8f6] font-medium text-[#c9a46c]">
                     {iniciais(funcionario.nome)}
@@ -121,6 +182,30 @@ export default function AdminAdministradores() {
                   <span className="w-fit rounded-full bg-[#faf8f6] px-4 py-1.5 text-sm text-[#3d2b1f]">
                     {funcionario.tipoUsuario}
                   </span>
+
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => {
+                        setFuncionarioSelecionado(funcionario);
+                        setModalAberto(true);
+                      }}
+                      aria-label={`Editar ${funcionario.nome}`}
+                      className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#ece7e2] bg-[#faf8f6] text-[#c9a46c] transition hover:bg-[#c9a46c] hover:text-white"
+                    >
+                      <Pencil size={20} />
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setFuncionarioExcluir(funcionario);
+                        setDeleteModalAberto(true);
+                      }}
+                      aria-label={`Excluir ${funcionario.nome}`}
+                      className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#ece7e2] bg-[#faf8f6] text-red-500 transition hover:bg-red-500 hover:text-white"
+                    >
+                      <Trash2 size={20} />
+                    </button>
+                  </div>
                 </div>
               ))
             ) : (
@@ -134,9 +219,20 @@ export default function AdminAdministradores() {
 
       <UsuariosAdminModal
         aberto={modalAberto}
-        fecharModal={() => setModalAberto(false)}
-        funcionarioSelecionado={null}
+        fecharModal={fecharModalFuncionario}
+        funcionarioSelecionado={funcionarioSelecionado}
         onSalvar={salvarFuncionario}
+      />
+
+      <DeleteModal
+        aberto={deleteModalAberto}
+        fecharModal={() => {
+          setDeleteModalAberto(false);
+          setFuncionarioExcluir(null);
+        }}
+        titulo="Excluir funcionário"
+        descricao={`Tem certeza que deseja excluir o funcionário "${funcionarioExcluir?.nome}"?`}
+        onConfirmar={confirmarExclusao}
       />
     </main>
   );

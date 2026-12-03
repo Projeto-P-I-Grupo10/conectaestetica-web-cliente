@@ -39,6 +39,20 @@ export async function listarFuncionarios(page = 0, size = 20) {
   return response.data;
 }
 
+export async function atualizarFuncionario(id, dados) {
+  const response = await api.put(`/usuarios/funcionarios/${id}`, {
+    nome: dados.nome,
+    email: dados.email,
+    telefone: dados.telefone,
+  });
+
+  return response.data;
+}
+
+export async function excluirFuncionario(id) {
+  await api.delete(`/usuarios/funcionarios/${id}`);
+}
+
 export async function loginService({ email, senha }) {
   try {
     const response = await api.post("/usuarios/login", {

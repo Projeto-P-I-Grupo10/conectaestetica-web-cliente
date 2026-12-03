@@ -127,12 +127,14 @@ export default function AdminModal({
                 onChange={(e) => setForm({ ...form, telefone: e.target.value })}
               />
 
-              <Input
-                type="password"
-                label={editando ? "Nova senha (opcional)" : "Senha"}
-                value={form.senha}
-                onChange={(e) => setForm({ ...form, senha: e.target.value })}
-              />
+              {!editando && (
+                <Input
+                  type="password"
+                  label="Senha"
+                  value={form.senha}
+                  onChange={(e) => setForm({ ...form, senha: e.target.value })}
+                />
+              )}
             </div>
           )}
 
