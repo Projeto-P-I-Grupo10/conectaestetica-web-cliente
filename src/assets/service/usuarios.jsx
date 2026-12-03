@@ -157,6 +157,16 @@ export async function excluirCliente(id) {
   await api.delete(`/usuarios/clientes/${id}`);
 }
 
+export async function atualizarCliente(id, dados) {
+  const response = await api.put(`/usuarios/clientes/${id}`, {
+    nome: dados.nome,
+    email: dados.email,
+    telefone: dados.telefone,
+  });
+
+  return response.data;
+}
+
 // Recuperação de senha por e-mail (rotas públicas, usuário não está logado).
 // Aqui o erro é propagado de propósito, para a tela decidir a mensagem.
 export async function solicitarRecuperacaoSenha(email) {

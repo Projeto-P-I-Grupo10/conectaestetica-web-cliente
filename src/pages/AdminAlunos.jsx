@@ -5,6 +5,7 @@ import Swal from "sweetalert2";
 import SidebarAdmin from "../assets/components-admin/SidebarAdmin";
 import DeleteModal from "../assets/components-admin/DeleteModal";
 import {
+  atualizarCliente,
   excluirCliente,
   listarClientes,
 } from "../assets/service/usuarios";
@@ -27,6 +28,13 @@ export default function AdminAlunos() {
 
   const [deleteModalAberto, setDeleteModalAberto] = useState(false);
   const [alunoExcluir, setAlunoExcluir] = useState(null);
+  const [alunoEditando, setAlunoEditando] = useState(null);
+  const [formEdicao, setFormEdicao] = useState({
+    nome: "",
+    email: "",
+    telefone: "",
+  });
+  const [salvandoEdicao, setSalvandoEdicao] = useState(false);
 
   useEffect(() => {
     let ativo = true;
@@ -94,6 +102,51 @@ export default function AdminAlunos() {
     }
   }
 
+  function abrirEdicao(aluno) {
+    setAlunoEditando(aluno);
+    setFormEdicao({
+      nome: aluno.nome || "",
+      email: aluno.email || "",
+      telefone: aluno.telefone || "",
+    });
+  }
+
+  async function salvarEdicao(event) {
+    event.preventDefault();
+
+    try {
+      setSalvandoEdicao(true);
+
+      const atualizado = await atualizarCliente(alunoEditando.id, formEdicao);
+
+      setAlunos((atuais) =>
+        atuais.map((aluno) =>
+          aluno.id === atualizado.id ? atualizado : aluno,
+        ),
+      );
+      setAlunoEditando(null);
+
+      await Swal.fire({
+        icon: "success",
+        title: "Aluno atualizado",
+        timer: 1800,
+        showConfirmButton: false,
+      });
+    } catch (error) {
+      console.error("Erro ao atualizar aluno:", error);
+
+      await Swal.fire({
+        icon: "error",
+        title: "Erro ao atualizar",
+        text:
+          error?.response?.data?.message ||
+          "Não foi possível atualizar o aluno.",
+      });
+    } finally {
+      setSalvandoEdicao(false);
+    }
+  }
+
   return (
     <main className="min-h-screen bg-[#f5f5f5]">
       <SidebarAdmin />
@@ -153,6 +206,7 @@ export default function AdminAlunos() {
                     <button
                       type="button"
                       aria-label={`Editar ${aluno.nome}`}
+                      onClick={() => abrirEdicao(aluno)}
                       className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#ece7e2] bg-[#faf8f6] text-[#c9a46c]"
                     >
                       <Pencil size={20} />
@@ -215,6 +269,77 @@ export default function AdminAlunos() {
         descricao={`Tem certeza que deseja excluir o aluno "${alunoExcluir?.nome}"?`}
         onConfirmar={confirmarExclusao}
       />
+      {alunoEditando && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6">
+          <form
+            onSubmit={salvarEdicao}
+            className="w-full max-w-xl rounded-3xl bg-white p-8 shadow-xl"
+          >
+            <h2 className="mb-6 text-2xl font-medium text-[#3d2b1f]">
+              Editar aluno
+            </h2>
+
+            <div className="space-y-4">
+              <label className="block text-sm text-gray-600">
+                Nome
+                <input
+                  required
+                  value={formEdicao.nome}
+                  onChange={(e) =>
+                    setFormEdicao({ ...formEdicao, nome: e.target.value })
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#ece7e2] px-4 py-3"
+                />
+              </label>
+
+              <label className="block text-sm text-gray-600">
+                E-mail
+                <input
+                  required
+                  type="email"
+                  value={formEdicao.email}
+                  onChange={(e) =>
+                    setFormEdicao({ ...formEdicao, email: e.target.value })
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#ece7e2] px-4 py-3"
+                />
+              </label>
+
+              <label className="block text-sm text-gray-600">
+                Telefone (10 ou 11 números)
+                <input
+                  required
+                  pattern="[0-9]{10,11}"
+                  value={formEdicao.telefone}
+                  onChange={(e) =>
+                    setFormEdicao({ ...formEdicao, telefone: e.target.value })
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#ece7e2] px-4 py-3"
+                />
+              </label>
+            </div>
+
+            <div className="mt-8 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={salvandoEdicao}
+                onClick={() => setAlunoEditando(null)}
+                className="rounded-xl border border-[#ece7e2] px-5 py-3"
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="submit"
+                disabled={salvandoEdicao}
+                className="rounded-xl bg-[#c9a46c] px-5 py-3 text-white disabled:opacity-60"
+              >
+                {salvandoEdicao ? "Salvando..." : "Salvar alterações"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </main>
   );
 }
