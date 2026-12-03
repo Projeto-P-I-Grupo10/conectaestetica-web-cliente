@@ -17,6 +17,8 @@ import { useNavigate, useLocation } from "react-router-dom";
 export default function SidebarAdmin() {
   const navigate = useNavigate();
   const location = useLocation();
+  const tipoUsuario = sessionStorage.getItem("tipoUsuario");
+  const ehAdmin = tipoUsuario === "ADMIN";
 
   const [cursosAberto, setCursosAberto] = useState(true);
   const [usuariosAberto, setUsuariosAberto] = useState(false);
@@ -60,12 +62,15 @@ export default function SidebarAdmin() {
       icon: <Users size={20} />,
       path: "/admin/UsuariosAlunos",
     },
-
-    {
-      nome: "Administradores",
-      icon: <Users size={20} />,
-      path: "/admin/Usuariosadmin",
-    },
+    ...(ehAdmin
+      ? [
+        {
+          nome: "Administradores",
+          icon: <Users size={20} />,
+          path: "/admin/Usuariosadmin",
+        },
+      ]
+      : []),
   ];
 
   return (
@@ -86,21 +91,22 @@ export default function SidebarAdmin() {
       </div>
 
       {/* DASHBOARD */}
-      <button
-        onClick={() => navigate("/admin/dashboard")}
-        className={`
-          w-full flex items-center gap-4 px-5 py-4 rounded-2xl
-          transition-all duration-300
-          ${
-            location.pathname === "/admin/dashboard"
+      {ehAdmin && (
+        <button
+          onClick={() => navigate("/admin/dashboard")}
+          className={`
+      w-full flex items-center gap-4 px-5 py-4 rounded-2xl
+      transition-all duration-300
+      ${location.pathname === "/admin/dashboard"
               ? "bg-[#c9a46c] text-white"
               : "text-[#3d2b1f] hover:bg-[#faf8f6]"
-          }
-        `}
-      >
-        <LayoutDashboard size={22} />
-        <span className="font-medium">Dashboard</span>
-      </button>
+            }
+    `}
+        >
+          <LayoutDashboard size={22} />
+          <span className="font-medium">Dashboard</span>
+        </button>
+      )}
 
       {/* COMPRAS */}
       <button
@@ -108,10 +114,9 @@ export default function SidebarAdmin() {
         className={`
           w-full flex items-center gap-4 px-5 py-4 rounded-2xl mt-2
           transition-all duration-300
-          ${
-            location.pathname === "/admin/compras"
-              ? "bg-[#c9a46c] text-white"
-              : "text-[#3d2b1f] hover:bg-[#faf8f6]"
+          ${location.pathname === "/admin/compras"
+            ? "bg-[#c9a46c] text-white"
+            : "text-[#3d2b1f] hover:bg-[#faf8f6]"
           }
         `}
       >
@@ -154,10 +159,9 @@ export default function SidebarAdmin() {
                     w-full flex items-center gap-4
                     px-5 py-3 rounded-2xl
                     transition-all duration-300
-                    ${
-                      ativo
-                        ? "bg-[#c9a46c] text-white"
-                        : "text-[#3d2b1f] hover:bg-[#faf8f6]"
+                    ${ativo
+                      ? "bg-[#c9a46c] text-white"
+                      : "text-[#3d2b1f] hover:bg-[#faf8f6]"
                     }
                   `}
                 >
@@ -206,10 +210,9 @@ export default function SidebarAdmin() {
                     w-full flex items-center gap-4
                     px-5 py-3 rounded-2xl
                     transition-all duration-300
-                    ${
-                      ativo
-                        ? "bg-[#c9a46c] text-white"
-                        : "text-[#3d2b1f] hover:bg-[#faf8f6]"
+                    ${ativo
+                      ? "bg-[#c9a46c] text-white"
+                      : "text-[#3d2b1f] hover:bg-[#faf8f6]"
                     }
                   `}
                 >
