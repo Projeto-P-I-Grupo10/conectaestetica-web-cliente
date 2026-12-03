@@ -1,183 +1,161 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { X } from "lucide-react";
 import Swal from "sweetalert2";
 
-import { cadastrarTurma, editarTurma } from "../service/turmas";
+import { listarProfessores } from "../service/professor";
+import { listarAreas } from "../service/area";
+import { cadastrarCursos, editarCursos } from "../service/cursos";
 
-function formatarMoeda(valor) {
-  if (!valor) return "";
+const COR_PRIMARIA = "#c9a46c";
+const CLASSE_LABEL = "text-sm text-gray-500 mb-2 block";
+const CLASSE_CAMPO = "w-full border border-[#ece7e2] rounded-2xl px-5 py-4";
+const CLASSE_SELECT = `${CLASSE_CAMPO} bg-[#faf8f6]`;
 
-  const numero = valor.toString().replace(/\D/g, "");
+const FORM_INICIAL = {
+  nome: "",
+  professor: "",
+  area: "",
+  descricao: "",
+  imagem: "",
+};
 
-  return (Number(numero) / 100).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
+function extrairLista(dados, chave) {
+  if (Array.isArray(dados)) return dados;
+
+  return dados?.[chave] || [];
+}
+
+function montarFormulario(curso) {
+  return {
+    nome: curso.nome || "",
+    professor: String(curso.professorId || ""),
+    area: String(curso.areaId || ""),
+    descricao: curso.descricao || "",
+    imagem: curso.imagem || "",
+  };
+}
+
+function validarFormulario(form) {
+  const regras = [
+    [!form.nome.trim(), "Nome obrigatório", "Informe o nome do curso."],
+    [!form.professor, "Professor obrigatório", "Selecione um professor."],
+    [!form.area, "Área obrigatória", "Selecione uma área."],
+  ];
+
+  const [, title, text] = regras.find(([invalido]) => invalido) ?? [];
+
+  if (!title) return true;
+
+  Swal.fire({
+    icon: "warning",
+    title,
+    text,
+    confirmButtonColor: COR_PRIMARIA,
   });
+
+  return false;
 }
 
-function limparMoeda(valor) {
-  if (!valor) return 0;
-  return Number(valor.toString().replace(/\D/g, "")) / 100;
-}
-
-export default function TurmaModal({
+export default function CursoModal({
   aberto,
   fecharModal,
-  turmaSelecionada,
+  cursoSelecionado,
   onSuccess,
-  cursos = [],
-  enderecos = [],
 }) {
-  const editando = !!turmaSelecionada;
-
-  const [loading, setLoading] = useState(false);
-
-  const [form, setForm] = useState({
-    nome: "",
-    cursoAtivo: true,
-    dataInicio: "",
-    dataEncerramento: "",
-    preco: "",
-    qtdVagas: "",
-    porcentagemLucro: "10",
-    cursoId: "",
-    enderecoId: "",
-  });
+  const [professores, setProfessores] = useState([]);
+  const [areas, setAreas] = useState([]);
 
   useEffect(() => {
-    if (editando && turmaSelecionada) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setForm({
-        nome: turmaSelecionada.nome || "",
-        cursoAtivo: turmaSelecionada.cursoAtivo ?? true,
+    let ativo = true;
 
-        dataInicio: turmaSelecionada.dataInicio?.slice(0, 16) || "",
-        dataEncerramento: turmaSelecionada.dataEncerramento?.slice(0, 16) || "",
+    async function carregarDados() {
+      try {
+        const [professoresData, areasData] = await Promise.all([
+          listarProfessores(),
+          listarAreas(),
+        ]);
 
-        preco: turmaSelecionada.preco
-          ? String(Math.round(Number(turmaSelecionada.preco) * 100))
-          : "",
+        if (!ativo) return;
 
-        qtdVagas: String(turmaSelecionada.qtdVagas || ""),
+        setProfessores(extrairLista(professoresData, "professores"));
+        setAreas(extrairLista(areasData, "areas"));
+      } catch (error) {
+        console.error(error);
 
-        porcentagemLucro: turmaSelecionada.porcentagemLucro
-          ? String(Number(turmaSelecionada.porcentagemLucro) * 100)
-          : "10",
-
-        /* CURSO: usa o id se vier; senão procura pelo nome */
-        cursoId: String(
-          turmaSelecionada.cursoId ||
-            cursos.find((curso) => curso.nome === turmaSelecionada.cursoNome)
-              ?.id ||
-            "",
-        ),
-
-        enderecoId: String(
-          turmaSelecionada.enderecoId ||
-            enderecos.find(
-              (endereco) =>
-                endereco.rua === turmaSelecionada.enderecoRua &&
-                endereco.numero === turmaSelecionada.enderecoNumero &&
-                endereco.cidade === turmaSelecionada.enderecoCidade,
-            )?.id ||
-            "",
-        ),
-      });
-
-      return;
+        Swal.fire({
+          icon: "error",
+          title: "Erro ao carregar dados",
+          text: "Não foi possível carregar professores e áreas.",
+          confirmButtonColor: COR_PRIMARIA,
+        });
+      }
     }
 
-    /* RESET CRIAÇÃO */
-    setForm({
-      nome: "",
-      cursoAtivo: true,
-      dataInicio: "",
-      dataEncerramento: "",
-      preco: "",
-      qtdVagas: "",
-      porcentagemLucro: "10",
-      cursoId: "",
-      enderecoId: "",
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [turmaSelecionada, aberto, editando]);
+    carregarDados();
 
-  async function handleSalvar() {
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  if (!aberto) return null;
+
+  return (
+    <CursoModalConteudo
+      key={cursoSelecionado?.id ?? "novo-curso"}
+      fecharModal={fecharModal}
+      cursoSelecionado={cursoSelecionado}
+      onSuccess={onSuccess}
+      professores={professores}
+      areas={areas}
+    />
+  );
+}
+
+function CursoModalConteudo({
+  fecharModal,
+  cursoSelecionado,
+  onSuccess,
+  professores,
+  areas,
+}) {
+  const editando = Boolean(cursoSelecionado);
+
+  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState(() =>
+    cursoSelecionado ? montarFormulario(cursoSelecionado) : FORM_INICIAL,
+  );
+
+  function atualizarCampo(campo, valor) {
+    setForm((atual) => ({ ...atual, [campo]: valor }));
+  }
+
+  async function handleSalvarCurso() {
+    if (!validarFormulario(form)) return;
+
     try {
-      if (!form.nome.trim()) {
-        return Swal.fire({
-          icon: "warning",
-          title: "Nome obrigatório",
-          text: "Informe o nome da turma.",
-          confirmButtonColor: "#c9a46c",
-        });
-      }
-
-      if (!form.cursoId) {
-        return Swal.fire({
-          icon: "warning",
-          title: "Curso obrigatório",
-          text: "Selecione um curso.",
-          confirmButtonColor: "#c9a46c",
-        });
-      }
-
-      if (!form.enderecoId) {
-        return Swal.fire({
-          icon: "warning",
-          title: "Endereço obrigatório",
-          text: "Selecione um endereço.",
-          confirmButtonColor: "#c9a46c",
-        });
-      }
-
-      if (!form.dataInicio) {
-        return Swal.fire({
-          icon: "warning",
-          title: "Data de início obrigatória",
-          text: "Informe a data de início.",
-          confirmButtonColor: "#c9a46c",
-        });
-      }
-
-      if (!form.dataEncerramento) {
-        return Swal.fire({
-          icon: "warning",
-          title: "Data de encerramento obrigatória",
-          text: "Informe a data de encerramento.",
-          confirmButtonColor: "#c9a46c",
-        });
-      }
-
       setLoading(true);
 
       const payload = {
         nome: form.nome,
-        dataInicio: form.dataInicio,
-        dataEncerramento: form.dataEncerramento,
-
-        preco: limparMoeda(form.preco),
-        qtdVagas: Number(form.qtdVagas || 0),
-
-        cursoAtivo: form.cursoAtivo,
-        cursoId: Number(form.cursoId),
-        enderecoId: Number(form.enderecoId),
-
-        porcentagemLucro: Number(form.porcentagemLucro || 0) / 100,
+        descricao: form.descricao,
+        imagem: form.imagem,
+        areaCursoId: Number(form.area),
+        professorId: Number(form.professor),
       };
 
       if (editando) {
-        await editarTurma(turmaSelecionada.turmaId, payload);
+        await editarCursos(cursoSelecionado.id, payload);
       } else {
-        await cadastrarTurma(payload);
+        await cadastrarCursos(payload);
       }
 
       Swal.fire({
         icon: "success",
-        title: editando ? "Turma atualizada" : "Turma cadastrada",
+        title: editando ? "Curso atualizado" : "Curso cadastrado",
         text: editando
           ? "As alterações foram salvas com sucesso."
-          : "A turma foi cadastrada com sucesso.",
+          : "Curso cadastrado com sucesso.",
         timer: 1800,
         showConfirmButton: false,
       });
@@ -185,27 +163,29 @@ export default function TurmaModal({
       onSuccess?.();
       fecharModal();
     } catch (error) {
-      console.error("Erro ao salvar turma:", error?.response?.data || error);
-
-      const erros = error?.response?.data;
-
-      const mensagens =
-        erros && typeof erros === "object"
-          ? Object.values(erros)
-          : ["Não foi possível salvar a turma."];
+      console.error(error);
 
       Swal.fire({
         icon: "error",
         title: "Erro ao salvar",
-        html: mensagens.join("<br>"),
-        confirmButtonColor: "#c9a46c",
+        text:
+          error?.response?.data?.message ||
+          error?.response?.data?.erro ||
+          "Não foi possível salvar o curso.",
+        confirmButtonColor: COR_PRIMARIA,
       });
     } finally {
       setLoading(false);
     }
   }
 
-  if (!aberto) return null;
+  let textoBotaoSalvar = "Salvar curso";
+
+  if (loading) {
+    textoBotaoSalvar = "Salvando...";
+  } else if (editando) {
+    textoBotaoSalvar = "Salvar alterações";
+  }
 
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-6">
@@ -214,12 +194,20 @@ export default function TurmaModal({
         <div className="flex items-center justify-between px-8 py-6 border-b border-[#ece7e2]">
           <div>
             <h2 className="text-3xl font-light text-[#3d2b1f]">
-              {editando ? "Editar Turma" : "Nova Turma"}
+              {editando ? "Editar Curso" : "Novo Curso"}
             </h2>
+
+            <p className="text-gray-500 mt-1">
+              {editando
+                ? "Atualize as informações do curso"
+                : "Preencha as informações do curso"}
+            </p>
           </div>
 
           <button
+            type="button"
             onClick={fecharModal}
+            aria-label="Fechar modal"
             className="w-12 h-12 rounded-2xl bg-[#faf8f6] border border-[#ece7e2] flex items-center justify-center text-gray-500 hover:bg-red-50 hover:text-red-500"
           >
             <X size={22} />
@@ -229,141 +217,68 @@ export default function TurmaModal({
         {/* BODY */}
         <div className="p-8 overflow-y-auto max-h-[75vh]">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* NOME */}
             <Input
-              label="Nome da Turma"
+              label="Nome do curso"
               value={form.nome}
-              onChange={(e) => setForm({ ...form, nome: e.target.value })}
+              onChange={(e) => atualizarCampo("nome", e.target.value)}
             />
 
-            {/* STATUS */}
-            <div>
-              <label className="text-sm text-gray-500 mb-2 block">Status</label>
+            <Select
+              label="Professor"
+              value={form.professor}
+              onChange={(e) => atualizarCampo("professor", e.target.value)}
+            >
+              <option value="">Selecione um professor</option>
+              {professores.map((professor) => (
+                <option key={professor.id} value={professor.id}>
+                  {professor.nome}
+                </option>
+              ))}
+            </Select>
 
-              <select
-                value={String(form.cursoAtivo)}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    cursoAtivo: e.target.value === "true",
-                  })
-                }
-                className="w-full border border-[#ece7e2] rounded-2xl px-5 py-4"
-              >
-                <option value="true">Ativo</option>
-                <option value="false">Inativo</option>
-              </select>
+            <Select
+              label="Área"
+              value={form.area}
+              onChange={(e) => atualizarCampo("area", e.target.value)}
+            >
+              <option value="">Selecione uma área</option>
+              {areas.map((area) => (
+                <option key={area.id} value={area.id}>
+                  {area.nome}
+                </option>
+              ))}
+            </Select>
+
+            <div className="md:col-span-2">
+              <Input
+                label="Imagem do curso"
+                value={form.imagem}
+                placeholder="ex: botox.png"
+                onChange={(e) => atualizarCampo("imagem", e.target.value)}
+              />
+
+              {form.imagem && (
+                <img
+                  src={`/img/${form.imagem}`}
+                  alt="Pré-visualização da imagem do curso"
+                  className="mt-4 w-full h-64 object-cover rounded-2xl"
+                />
+              )}
             </div>
 
-            {/* CURSO */}
-            <div>
-              <label className="text-sm text-gray-500 mb-2 block">Curso</label>
-
-              <select
-                value={form.cursoId}
-                onChange={(e) => setForm({ ...form, cursoId: e.target.value })}
-                className="w-full border border-[#ece7e2] rounded-2xl px-5 py-4"
-              >
-                <option value="">Selecione um curso</option>
-
-                {cursos.map((curso) => (
-                  <option key={curso.id} value={curso.id}>
-                    {curso.nome}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* ENDEREÇO */}
-            <div>
-              <label className="text-sm text-gray-500 mb-2 block">
-                Endereço
-              </label>
-
-              <select
-                value={form.enderecoId}
-                onChange={(e) =>
-                  setForm({ ...form, enderecoId: e.target.value })
-                }
-                className="w-full border border-[#ece7e2] rounded-2xl px-5 py-4"
-              >
-                <option value="">Selecione um endereço</option>
-
-                {enderecos.map((endereco) => (
-                  <option key={endereco.id} value={endereco.id}>
-                    {endereco.rua}, {endereco.numero} - {endereco.cidade}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* DATA INICIO */}
-            <Input
-              type="datetime-local"
-              label="Data de Início"
-              value={form.dataInicio}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  dataInicio: e.target.value,
-                })
-              }
-            />
-
-            {/* DATA FIM */}
-            <Input
-              type="datetime-local"
-              label="Data de Encerramento"
-              value={form.dataEncerramento}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  dataEncerramento: e.target.value,
-                })
-              }
-            />
-
-            {/* PREÇO COM MÁSCARA */}
-            <div>
-              <label className="text-sm text-gray-500 mb-2 block">Preço</label>
-
-              <input
-                value={formatarMoeda(form.preco)}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    preco: e.target.value.replace(/\D/g, ""),
-                  })
-                }
-                className="w-full border border-[#ece7e2] rounded-2xl px-5 py-4"
+            <div className="md:col-span-2">
+              <Textarea
+                label="Descrição"
+                value={form.descricao}
+                onChange={(e) => atualizarCampo("descricao", e.target.value)}
               />
             </div>
-
-            {/* VAGAS */}
-            <Input
-              type="number"
-              label="Quantidade de Vagas (min 20)"
-              value={form.qtdVagas}
-              onChange={(e) => setForm({ ...form, qtdVagas: e.target.value })}
-            />
-
-            {/* LUCRO */}
-            <Input
-              type="number"
-              label="Porcentagem de Lucro (%)"
-              value={form.porcentagemLucro}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  porcentagemLucro: e.target.value,
-                })
-              }
-            />
           </div>
 
           {/* FOOTER */}
           <div className="flex justify-end gap-4 mt-10">
             <button
+              type="button"
               onClick={fecharModal}
               className="px-6 py-3 rounded-2xl border border-[#ece7e2]"
             >
@@ -371,15 +286,12 @@ export default function TurmaModal({
             </button>
 
             <button
-              onClick={handleSalvar}
+              type="button"
+              onClick={handleSalvarCurso}
               disabled={loading}
-              className="bg-[#c9a46c] text-white px-8 py-4 rounded-2xl"
+              className="bg-[#c9a46c] hover:bg-[#b89258] text-white px-8 py-4 rounded-2xl transition"
             >
-              {loading
-                ? "Salvando..."
-                : editando
-                  ? "Salvar Alterações"
-                  : "Salvar Turma"}
+              {textoBotaoSalvar}
             </button>
           </div>
         </div>
@@ -389,16 +301,63 @@ export default function TurmaModal({
 }
 
 /* INPUT */
-function Input({ label, value, onChange, type = "text" }) {
+function Input({ label, value, onChange, placeholder }) {
+  const id = useId();
+
   return (
     <div>
-      <label className="text-sm text-gray-500 mb-2 block">{label}</label>
+      <label htmlFor={id} className={CLASSE_LABEL}>
+        {label}
+      </label>
 
       <input
-        type={type}
+        id={id}
         value={value}
         onChange={onChange}
-        className="w-full border border-[#ece7e2] rounded-2xl px-5 py-4"
+        placeholder={placeholder}
+        className={CLASSE_CAMPO}
+      />
+    </div>
+  );
+}
+
+/* SELECT */
+function Select({ label, value, onChange, children }) {
+  const id = useId();
+
+  return (
+    <div>
+      <label htmlFor={id} className={CLASSE_LABEL}>
+        {label}
+      </label>
+
+      <select
+        id={id}
+        value={value}
+        onChange={onChange}
+        className={CLASSE_SELECT}
+      >
+        {children}
+      </select>
+    </div>
+  );
+}
+
+/* TEXTAREA */
+function Textarea({ label, value, onChange }) {
+  const id = useId();
+
+  return (
+    <div>
+      <label htmlFor={id} className={CLASSE_LABEL}>
+        {label}
+      </label>
+
+      <textarea
+        id={id}
+        value={value}
+        onChange={onChange}
+        className={`${CLASSE_CAMPO} min-h-36`}
       />
     </div>
   );

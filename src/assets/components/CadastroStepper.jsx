@@ -4,6 +4,49 @@ import { Eye, EyeOff } from "lucide-react";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 
+const MSG_ERRO_PADRAO = "Erro inesperado ao cadastrar";
+const MSG_SEM_CONEXAO =
+  "Não foi possível conectar ao servidor. Tente novamente em instantes.";
+
+function textoDoErro(item) {
+  if (typeof item === "string") return item;
+
+  return item?.message || item?.defaultMessage || "";
+}
+
+/**
+ * Extrai apenas a mensagem amigável devolvida pela API.
+ * Nunca usa error.message, pois no axios ele vem como
+ * "Request failed with status code 400" (o código de erro).
+ */
+function extrairMensagemErro(error) {
+  if (!error?.response) return MSG_SEM_CONEXAO;
+
+  const data = error.response.data;
+
+  if (typeof data === "string" && data.trim()) return data;
+
+  if (Array.isArray(data?.errors) && data.errors.length) {
+    const mensagens = data.errors.map(textoDoErro).filter(Boolean);
+
+    if (mensagens.length) return mensagens.join("\n");
+  }
+
+  const mensagem = data?.message || data?.erro;
+
+  if (typeof mensagem === "string" && mensagem.trim()) return mensagem;
+
+  if (data && typeof data === "object") {
+    const mensagens = Object.values(data)
+      .flat()
+      .filter((valor) => typeof valor === "string" && valor.trim());
+
+    if (mensagens.length) return mensagens.join("\n");
+  }
+
+  return MSG_ERRO_PADRAO;
+}
+
 export default function CadastroStepper() {
   const navigate = useNavigate();
 
@@ -96,17 +139,9 @@ export default function CadastroStepper() {
     } catch (e) {
       console.error("Erro completo da API:", e);
 
-      const erroAPI = e?.response?.errors?.length
-        ? e.response.data.errors.join("\n")
-        : e?.response?.data?.message ||
-          e?.response?.data?.erro ||
-          e?.response?.data ||
-          e?.message ||
-          "Erro inesperado ao cadastrar";
-
       Swal.fire({
         title: "Erro ao cadastrar",
-        text: erroAPI,
+        text: extrairMensagemErro(e),
         icon: "error",
       });
     }
