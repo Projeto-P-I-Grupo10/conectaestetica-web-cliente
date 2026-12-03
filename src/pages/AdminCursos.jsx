@@ -51,7 +51,7 @@ export default function AdminCursos() {
 
     async function carregarCursos() {
       try {
-        const data = await tabelaCursos(paginaAtual, 1, "id,asc");
+        const data = await tabelaCursos(paginaAtual, 5, "id,asc");
 
         if (!ativo) return;
 

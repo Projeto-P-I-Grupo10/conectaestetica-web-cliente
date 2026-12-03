@@ -1,45 +1,100 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import Swal from "sweetalert2";
 
-import { listarProfessores } from "../service/professor";
-import { listarAreas } from "../service/area";
-import { cadastrarCursos, editarCursos } from "../service/cursos";
+import { cadastrarTurma, editarTurma } from "../service/turmas";
 
 const COR_PRIMARIA = "#c9a46c";
-const CLASSE_LABEL = "text-sm text-gray-500 mb-2 block";
+const LISTA_VAZIA = [];
 const CLASSE_CAMPO = "w-full border border-[#ece7e2] rounded-2xl px-5 py-4";
-const CLASSE_SELECT = `${CLASSE_CAMPO} bg-[#faf8f6]`;
+const CLASSE_LABEL = "text-sm text-gray-500 mb-2 block";
 
 const FORM_INICIAL = {
   nome: "",
-  professor: "",
-  area: "",
-  descricao: "",
-  imagem: "",
+  cursoAtivo: true,
+  dataInicio: "",
+  dataEncerramento: "",
+  preco: "",
+  qtdVagas: "",
+  porcentagemLucro: "10",
+  cursoId: "",
+  enderecoId: "",
 };
 
-function extrairLista(dados, chave) {
-  if (Array.isArray(dados)) return dados;
-
-  return dados?.[chave] || [];
+function somenteDigitos(valor) {
+  return String(valor ?? "").replace(/\D/g, "");
 }
 
-function montarFormulario(curso) {
+function formatarMoeda(valor) {
+  if (!valor) return "";
+
+  return (Number(somenteDigitos(valor)) / 100).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
+}
+
+function limparMoeda(valor) {
+  if (!valor) return 0;
+
+  return Number(somenteDigitos(valor)) / 100;
+}
+
+function normalizarLista(dados) {
+  if (Array.isArray(dados)) return dados;
+  if (Array.isArray(dados?.content)) return dados.content;
+  if (Array.isArray(dados?.data)) return dados.data;
+  if (Array.isArray(dados?.data?.content)) return dados.data.content;
+
+  return [];
+}
+
+function montarFormulario(turma, cursos, enderecos) {
+  const cursoId =
+    turma.cursoId ||
+    cursos.find((curso) => curso.nome === turma.cursoNome)?.id ||
+    "";
+
+  const enderecoId =
+    turma.enderecoId ||
+    enderecos.find(
+      (endereco) =>
+        endereco.rua === turma.enderecoRua &&
+        endereco.numero === turma.enderecoNumero &&
+        endereco.cidade === turma.enderecoCidade,
+    )?.id ||
+    "";
+
   return {
-    nome: curso.nome || "",
-    professor: String(curso.professorId || ""),
-    area: String(curso.areaId || ""),
-    descricao: curso.descricao || "",
-    imagem: curso.imagem || "",
+    nome: turma.nome || "",
+    cursoAtivo: turma.cursoAtivo ?? true,
+    dataInicio: turma.dataInicio?.slice(0, 16) || "",
+    dataEncerramento: turma.dataEncerramento?.slice(0, 16) || "",
+    preco: turma.preco ? String(Math.round(Number(turma.preco) * 100)) : "",
+    qtdVagas: String(turma.qtdVagas || ""),
+    porcentagemLucro: turma.porcentagemLucro
+      ? String(Number(turma.porcentagemLucro) * 100)
+      : "10",
+    cursoId: String(cursoId),
+    enderecoId: String(enderecoId),
   };
 }
 
 function validarFormulario(form) {
   const regras = [
-    [!form.nome.trim(), "Nome obrigatório", "Informe o nome do curso."],
-    [!form.professor, "Professor obrigatório", "Selecione um professor."],
-    [!form.area, "Área obrigatória", "Selecione uma área."],
+    [!form.nome.trim(), "Nome obrigatório", "Informe o nome da turma."],
+    [!form.cursoId, "Curso obrigatório", "Selecione um curso."],
+    [!form.enderecoId, "Endereço obrigatório", "Selecione um endereço."],
+    [
+      !form.dataInicio,
+      "Data de início obrigatória",
+      "Informe a data de início.",
+    ],
+    [
+      !form.dataEncerramento,
+      "Data de encerramento obrigatória",
+      "Informe a data de encerramento.",
+    ],
   ];
 
   const [, title, text] = regras.find(([invalido]) => invalido) ?? [];
@@ -56,81 +111,55 @@ function validarFormulario(form) {
   return false;
 }
 
-export default function CursoModal({
-  aberto,
-  fecharModal,
-  cursoSelecionado,
-  onSuccess,
-}) {
-  const [professores, setProfessores] = useState([]);
-  const [areas, setAreas] = useState([]);
+function extrairMensagensErro(error) {
+  const erros = error?.response?.data;
 
-  useEffect(() => {
-    let ativo = true;
+  if (erros && typeof erros === "object") {
+    return Object.values(erros).flat();
+  }
 
-    async function carregarDados() {
-      try {
-        const [professoresData, areasData] = await Promise.all([
-          listarProfessores(),
-          listarAreas(),
-        ]);
+  return ["Não foi possível salvar a turma."];
+}
 
-        if (!ativo) return;
-
-        setProfessores(extrairLista(professoresData, "professores"));
-        setAreas(extrairLista(areasData, "areas"));
-      } catch (error) {
-        console.error(error);
-
-        Swal.fire({
-          icon: "error",
-          title: "Erro ao carregar dados",
-          text: "Não foi possível carregar professores e áreas.",
-          confirmButtonColor: COR_PRIMARIA,
-        });
-      }
-    }
-
-    carregarDados();
-
-    return () => {
-      ativo = false;
-    };
-  }, []);
-
+export default function TurmaModal({ aberto, turmaSelecionada, ...props }) {
   if (!aberto) return null;
 
   return (
-    <CursoModalConteudo
-      key={cursoSelecionado?.id ?? "novo-curso"}
-      fecharModal={fecharModal}
-      cursoSelecionado={cursoSelecionado}
-      onSuccess={onSuccess}
-      professores={professores}
-      areas={areas}
+    <TurmaModalConteudo
+      key={turmaSelecionada?.turmaId ?? "nova-turma"}
+      turmaSelecionada={turmaSelecionada}
+      {...props}
     />
   );
 }
 
-function CursoModalConteudo({
+function TurmaModalConteudo({
   fecharModal,
-  cursoSelecionado,
+  turmaSelecionada,
   onSuccess,
-  professores,
-  areas,
+  cursos = LISTA_VAZIA,
+  enderecos = LISTA_VAZIA,
 }) {
-  const editando = Boolean(cursoSelecionado);
+  const editando = Boolean(turmaSelecionada);
+
+  const cursosLista = useMemo(() => normalizarLista(cursos), [cursos]);
+  const enderecosLista = useMemo(
+    () => normalizarLista(enderecos),
+    [enderecos],
+  );
 
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState(() =>
-    cursoSelecionado ? montarFormulario(cursoSelecionado) : FORM_INICIAL,
+    turmaSelecionada
+      ? montarFormulario(turmaSelecionada, cursosLista, enderecosLista)
+      : FORM_INICIAL,
   );
 
   function atualizarCampo(campo, valor) {
     setForm((atual) => ({ ...atual, [campo]: valor }));
   }
 
-  async function handleSalvarCurso() {
+  async function handleSalvar() {
     if (!validarFormulario(form)) return;
 
     try {
@@ -138,24 +167,28 @@ function CursoModalConteudo({
 
       const payload = {
         nome: form.nome,
-        descricao: form.descricao,
-        imagem: form.imagem,
-        areaCursoId: Number(form.area),
-        professorId: Number(form.professor),
+        dataInicio: form.dataInicio,
+        dataEncerramento: form.dataEncerramento,
+        preco: limparMoeda(form.preco),
+        qtdVagas: Number(form.qtdVagas || 0),
+        cursoAtivo: form.cursoAtivo,
+        cursoId: Number(form.cursoId),
+        enderecoId: Number(form.enderecoId),
+        porcentagemLucro: Number(form.porcentagemLucro || 0) / 100,
       };
 
       if (editando) {
-        await editarCursos(cursoSelecionado.id, payload);
+        await editarTurma(turmaSelecionada.turmaId, payload);
       } else {
-        await cadastrarCursos(payload);
+        await cadastrarTurma(payload);
       }
 
       Swal.fire({
         icon: "success",
-        title: editando ? "Curso atualizado" : "Curso cadastrado",
+        title: editando ? "Turma atualizada" : "Turma cadastrada",
         text: editando
           ? "As alterações foram salvas com sucesso."
-          : "Curso cadastrado com sucesso.",
+          : "A turma foi cadastrada com sucesso.",
         timer: 1800,
         showConfirmButton: false,
       });
@@ -163,15 +196,12 @@ function CursoModalConteudo({
       onSuccess?.();
       fecharModal();
     } catch (error) {
-      console.error(error);
+      console.error("Erro ao salvar turma:", error?.response?.data || error);
 
       Swal.fire({
         icon: "error",
         title: "Erro ao salvar",
-        text:
-          error?.response?.data?.message ||
-          error?.response?.data?.erro ||
-          "Não foi possível salvar o curso.",
+        html: extrairMensagensErro(error).join("<br>"),
         confirmButtonColor: COR_PRIMARIA,
       });
     } finally {
@@ -179,12 +209,12 @@ function CursoModalConteudo({
     }
   }
 
-  let textoBotaoSalvar = "Salvar curso";
+  let textoBotaoSalvar = "Salvar Turma";
 
   if (loading) {
     textoBotaoSalvar = "Salvando...";
   } else if (editando) {
-    textoBotaoSalvar = "Salvar alterações";
+    textoBotaoSalvar = "Salvar Alterações";
   }
 
   return (
@@ -192,17 +222,9 @@ function CursoModalConteudo({
       <div className="w-full max-w-5xl max-h-[92vh] bg-white rounded-[2.5rem] border border-[#ece7e2] shadow-xl overflow-hidden">
         {/* HEADER */}
         <div className="flex items-center justify-between px-8 py-6 border-b border-[#ece7e2]">
-          <div>
-            <h2 className="text-3xl font-light text-[#3d2b1f]">
-              {editando ? "Editar Curso" : "Novo Curso"}
-            </h2>
-
-            <p className="text-gray-500 mt-1">
-              {editando
-                ? "Atualize as informações do curso"
-                : "Preencha as informações do curso"}
-            </p>
-          </div>
+          <h2 className="text-3xl font-light text-[#3d2b1f]">
+            {editando ? "Editar Turma" : "Nova Turma"}
+          </h2>
 
           <button
             type="button"
@@ -218,61 +240,87 @@ function CursoModalConteudo({
         <div className="p-8 overflow-y-auto max-h-[75vh]">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Input
-              label="Nome do curso"
+              label="Nome da Turma"
               value={form.nome}
               onChange={(e) => atualizarCampo("nome", e.target.value)}
             />
 
             <Select
-              label="Professor"
-              value={form.professor}
-              onChange={(e) => atualizarCampo("professor", e.target.value)}
+              label="Status"
+              value={String(form.cursoAtivo)}
+              onChange={(e) =>
+                atualizarCampo("cursoAtivo", e.target.value === "true")
+              }
             >
-              <option value="">Selecione um professor</option>
-              {professores.map((professor) => (
-                <option key={professor.id} value={professor.id}>
-                  {professor.nome}
+              <option value="true">Ativo</option>
+              <option value="false">Inativo</option>
+            </Select>
+
+            <Select
+              label="Curso"
+              value={form.cursoId}
+              onChange={(e) => atualizarCampo("cursoId", e.target.value)}
+            >
+              <option value="">Selecione um curso</option>
+              {cursosLista.map((curso) => (
+                <option key={curso.id} value={curso.id}>
+                  {curso.nome}
                 </option>
               ))}
             </Select>
 
             <Select
-              label="Área"
-              value={form.area}
-              onChange={(e) => atualizarCampo("area", e.target.value)}
+              label="Endereço"
+              value={form.enderecoId}
+              onChange={(e) => atualizarCampo("enderecoId", e.target.value)}
             >
-              <option value="">Selecione uma área</option>
-              {areas.map((area) => (
-                <option key={area.id} value={area.id}>
-                  {area.nome}
+              <option value="">Selecione um endereço</option>
+              {enderecosLista.map((endereco) => (
+                <option key={endereco.id} value={endereco.id}>
+                  {endereco.rua}, {endereco.numero} - {endereco.cidade}
                 </option>
               ))}
             </Select>
 
-            <div className="md:col-span-2">
-              <Input
-                label="Imagem do curso"
-                value={form.imagem}
-                placeholder="ex: botox.png"
-                onChange={(e) => atualizarCampo("imagem", e.target.value)}
-              />
+            <Input
+              type="datetime-local"
+              label="Data de Início"
+              value={form.dataInicio}
+              onChange={(e) => atualizarCampo("dataInicio", e.target.value)}
+            />
 
-              {form.imagem && (
-                <img
-                  src={`/img/${form.imagem}`}
-                  alt="Pré-visualização da imagem do curso"
-                  className="mt-4 w-full h-64 object-cover rounded-2xl"
-                />
-              )}
-            </div>
+            <Input
+              type="datetime-local"
+              label="Data de Encerramento"
+              value={form.dataEncerramento}
+              onChange={(e) =>
+                atualizarCampo("dataEncerramento", e.target.value)
+              }
+            />
 
-            <div className="md:col-span-2">
-              <Textarea
-                label="Descrição"
-                value={form.descricao}
-                onChange={(e) => atualizarCampo("descricao", e.target.value)}
-              />
-            </div>
+            <Input
+              label="Preço"
+              value={formatarMoeda(form.preco)}
+              onChange={(e) =>
+                atualizarCampo("preco", somenteDigitos(e.target.value))
+              }
+            />
+
+            <Input
+              type="number"
+              label="Quantidade de Vagas (min 20)"
+              value={form.qtdVagas}
+              onChange={(e) => atualizarCampo("qtdVagas", e.target.value)}
+            />
+
+            <Input
+              type="number"
+              label="Porcentagem de Lucro (%)"
+              value={form.porcentagemLucro}
+              onChange={(e) =>
+                atualizarCampo("porcentagemLucro", e.target.value)
+              }
+            />
           </div>
 
           {/* FOOTER */}
@@ -287,9 +335,9 @@ function CursoModalConteudo({
 
             <button
               type="button"
-              onClick={handleSalvarCurso}
+              onClick={handleSalvar}
               disabled={loading}
-              className="bg-[#c9a46c] hover:bg-[#b89258] text-white px-8 py-4 rounded-2xl transition"
+              className="bg-[#c9a46c] text-white px-8 py-4 rounded-2xl disabled:opacity-50"
             >
               {textoBotaoSalvar}
             </button>
@@ -301,7 +349,7 @@ function CursoModalConteudo({
 }
 
 /* INPUT */
-function Input({ label, value, onChange, placeholder }) {
+function Input({ label, value, onChange, type = "text" }) {
   const id = useId();
 
   return (
@@ -312,16 +360,15 @@ function Input({ label, value, onChange, placeholder }) {
 
       <input
         id={id}
+        type={type}
         value={value}
         onChange={onChange}
-        placeholder={placeholder}
         className={CLASSE_CAMPO}
       />
     </div>
   );
 }
 
-/* SELECT */
 function Select({ label, value, onChange, children }) {
   const id = useId();
 
@@ -335,30 +382,10 @@ function Select({ label, value, onChange, children }) {
         id={id}
         value={value}
         onChange={onChange}
-        className={CLASSE_SELECT}
+        className={CLASSE_CAMPO}
       >
         {children}
       </select>
-    </div>
-  );
-}
-
-/* TEXTAREA */
-function Textarea({ label, value, onChange }) {
-  const id = useId();
-
-  return (
-    <div>
-      <label htmlFor={id} className={CLASSE_LABEL}>
-        {label}
-      </label>
-
-      <textarea
-        id={id}
-        value={value}
-        onChange={onChange}
-        className={`${CLASSE_CAMPO} min-h-36`}
-      />
     </div>
   );
 }
