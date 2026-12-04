@@ -79,9 +79,7 @@ export default function PagamentoBox({ id }) {
 
   function segundosRestantesAte(dataExpiracao) {
     if (!dataExpiracao) return 0;
-    const restante = Math.floor(
-      (new Date(dataExpiracao) - new Date()) / 1000
-    );
+    const restante = Math.floor((new Date(dataExpiracao) - new Date()) / 1000);
     return Math.max(0, restante);
   }
 
@@ -233,7 +231,6 @@ export default function PagamentoBox({ id }) {
 
   return (
     <div className="bg-white p-6 rounded-xl shadow-md w-[320px] flex flex-col gap-4">
-
       {/* PIX */}
       <div
         onClick={() => {
@@ -256,7 +253,6 @@ export default function PagamentoBox({ id }) {
 
         {metodo === "pix" && (
           <div className="mt-4 flex flex-col items-center gap-3">
-
             {gerandoPix && (
               <p className="text-gray-600 text-sm text-center">
                 Gerando QR Code, aguarde...
@@ -293,24 +289,6 @@ export default function PagamentoBox({ id }) {
           </div>
         )}
       </div>
-
-      {/* CARTÃO */}
-      <div
-        onClick={() => setMetodo("cartao")}
-        className={`border rounded-md p-3 cursor-pointer ${
-          metodo === "cartao" ? "border-blue-500" : ""
-        }`}
-      >
-        <div className="flex items-center gap-2">
-          <input type="radio" checked={metodo === "cartao"} readOnly />
-          <span>Cartão de Crédito</span>
-        </div>
-      </div>
-
-      <button className="bg-[#c49a6c] text-white py-2 rounded-md mt-4">
-        Finalizar compra
-      </button>
-
     </div>
   );
 }
