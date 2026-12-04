@@ -20,6 +20,39 @@ export async function cadastrarUsuario(dados) {
   });
 }
 
+export async function cadastrarFuncionario(dados) {
+  const response = await api.post("/usuarios/funcionarios", {
+    nome: dados.nome,
+    email: dados.email,
+    senha: dados.senha,
+    telefone: dados.telefone,
+  });
+
+  return response.data;
+}
+
+export async function listarFuncionarios(page = 0, size = 20) {
+  const response = await api.get("/usuarios/funcionarios", {
+    params: { page, size },
+  });
+
+  return response.data;
+}
+
+export async function atualizarFuncionario(id, dados) {
+  const response = await api.put(`/usuarios/funcionarios/${id}`, {
+    nome: dados.nome,
+    email: dados.email,
+    telefone: dados.telefone,
+  });
+
+  return response.data;
+}
+
+export async function excluirFuncionario(id) {
+  await api.delete(`/usuarios/funcionarios/${id}`);
+}
+
 export async function loginService({ email, senha }) {
   try {
     const response = await api.post("/usuarios/login", {
@@ -112,6 +145,32 @@ export async function listarUsuarios(page = 0, size = 20) {
     });
 }
 
+export async function listarClientes(page = 0, size = 20) {
+  const response = await api.get("/usuarios/clientes", {
+    params: { page, size },
+  });
+
+  return response.data;
+}
+
+export async function excluirCliente(id) {
+  await api.delete(`/usuarios/clientes/${id}`);
+}
+
+export async function atualizarCliente(id, dados) {
+  const response = await api.put(`/usuarios/clientes/${id}`, {
+    nome: dados.nome,
+    email: dados.email,
+    telefone: dados.telefone,
+  });
+
+  return response.data;
+}
+
+export async function logoutUsuario() {
+  await api.post("/usuarios/logout");
+}
+
 // Recuperação de senha por e-mail (rotas públicas, usuário não está logado).
 // Aqui o erro é propagado de propósito, para a tela decidir a mensagem.
 export async function solicitarRecuperacaoSenha(email) {
@@ -126,7 +185,7 @@ export async function listarUsuariosQueCompraramCurso() {
   return await api
     .get("/usuarios/usuarios-que-compraram-curso")
     .then((response) => {
-      
+
       if (response.status === 204) return [];
       return response.data;
     })

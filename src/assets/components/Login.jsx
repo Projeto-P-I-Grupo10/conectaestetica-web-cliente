@@ -31,6 +31,7 @@ export default function Login() {
       sessionStorage.setItem("idUsuario", data.id);
       sessionStorage.setItem("email", data.email);
       sessionStorage.setItem("nome", data.nome);
+      sessionStorage.setItem("tipoUsuario", data.tipoUsuario);
 
       await Swal.fire({
         title: "Login realizado!",
