@@ -5,16 +5,7 @@ import SidebarAdmin from "../assets/components-admin/SidebarAdmin";
 import { listarUsuariosQueCompraramCurso } from "../assets/service/usuarios";
 
 const ITENS_POR_PAGINA = 10;
-const GRID = "grid-cols-[80px_1.3fr_1.4fr_2fr_1.2fr_170px]";
-
-function iniciais(nome = "") {
-  return nome
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((parte) => parte[0].toUpperCase())
-    .join("");
-}
+const GRID = "grid-cols-[1.3fr_1.4fr_2fr_1.2fr_170px]";
 
 function formatarData(data) {
   if (!data) return "-";
@@ -113,7 +104,6 @@ export default function AdminCompras() {
             <div
               className={`grid ${GRID} gap-4 px-8 py-5 border-b border-[#ece7e2] bg-[#faf8f6]`}
             >
-              <span className="text-sm text-gray-500 font-medium">Perfil</span>
               <span className="text-sm text-gray-500 font-medium">Aluno</span>
               <span className="text-sm text-gray-500 font-medium">E-mail</span>
               <span className="text-sm text-gray-500 font-medium">Curso</span>
@@ -137,11 +127,6 @@ export default function AdminCompras() {
                     key={`${compra.email}-${compra.curso?.id}-${compra.dataCompra}`}
                     className={`grid ${GRID} gap-4 items-center px-8 py-6 border-b border-[#f3efea] hover:bg-[#fcfbfa] transition`}
                   >
-                    {/* AVATAR */}
-                    <div className="w-14 h-14 rounded-2xl bg-[#faf8f6] border border-[#ece7e2] flex items-center justify-center text-[#c9a46c] font-medium">
-                      {iniciais(compra.nome)}
-                    </div>
-
                     {/* NOME */}
                     <div>
                       <h3 className="font-medium text-[#3d2b1f]">
@@ -157,48 +142,22 @@ export default function AdminCompras() {
                     </span>
 
                     {/* CURSO */}
-                    <div className="flex items-center gap-4">
-                      {compra.curso?.imagem ? (
-                        <img
-                          src={compra.curso.imagem}
-                          alt={compra.curso.nome}
-                          className="w-14 h-14 rounded-2xl object-cover border border-[#ece7e2]"
-                        />
-                      ) : (
-                        <div className="w-14 h-14 rounded-2xl bg-[#faf8f6] border border-[#ece7e2]" />
+                    <div>
+                      <h3 className="font-medium text-[#3d2b1f]">
+                        {compra.curso?.nome}
+                      </h3>
+
+                      {compra.curso?.area?.nome && (
+                        <span className="inline-block mt-1 px-3 py-1 rounded-full text-xs bg-[#faf8f6] text-[#3d2b1f]">
+                          {compra.curso.area.nome}
+                        </span>
                       )}
-
-                      <div>
-                        <h3 className="font-medium text-[#3d2b1f]">
-                          {compra.curso?.nome}
-                        </h3>
-
-                        {compra.curso?.area?.nome && (
-                          <span className="inline-block mt-1 px-3 py-1 rounded-full text-xs bg-[#faf8f6] text-[#3d2b1f]">
-                            {compra.curso.area.nome}
-                          </span>
-                        )}
-                      </div>
                     </div>
 
                     {/* PROFESSOR */}
-                    <div className="flex items-center gap-3">
-                      {compra.curso?.professor?.foto ? (
-                        <img
-                          src={compra.curso.professor.foto}
-                          alt={compra.curso.professor.nome}
-                          className="w-10 h-10 rounded-full object-cover border border-[#ece7e2]"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full bg-[#faf8f6] border border-[#ece7e2] flex items-center justify-center text-xs text-[#c9a46c] font-medium">
-                          {iniciais(compra.curso?.professor?.nome)}
-                        </div>
-                      )}
-
-                      <span className="text-gray-600">
-                        {compra.curso?.professor?.nome}
-                      </span>
-                    </div>
+                    <span className="text-gray-600">
+                      {compra.curso?.professor?.nome}
+                    </span>
 
                     {/* DATA */}
                     <span className="text-sm text-gray-600">
