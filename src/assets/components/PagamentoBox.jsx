@@ -246,6 +246,7 @@ export default function PagamentoBox({ id }) {
       metodoPagamento: tipo,
       idTurma: idCurso,
       idUsuario,
+      email,
       valor: parseFloat(cursoData?.turmaPreco),
     };
 
