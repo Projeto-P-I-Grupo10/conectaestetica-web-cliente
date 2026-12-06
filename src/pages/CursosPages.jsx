@@ -71,7 +71,7 @@ export default function CursosPage() {
       const enderecoFormatado = `${enderecoAtual.rua}, ${enderecoAtual.numero}, ${enderecoAtual.cidade}`;
 
       const resProximos = await fetch(
-        `http://100.51.219.135:8082/api-geolocalizacao/cursos-proximos?endereco=${encodeURIComponent(enderecoFormatado)}&distancia=${distancia}`
+        `http://100.51.219.135:80/api-geolocalizacao/cursos-proximos?endereco=${encodeURIComponent(enderecoFormatado)}&distancia=${distancia}`
       );
       const data = await resProximos.json();
 
