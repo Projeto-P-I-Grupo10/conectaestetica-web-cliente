@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const apiPag = axios.create({
-  baseURL: "http://localhost:8081/api",
+  baseURL: "http://100.51.219.135:8081/api-pagamento",
 });
 
 apiPag.interceptors.request.use(config => {

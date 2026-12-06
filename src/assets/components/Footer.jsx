@@ -1,4 +1,4 @@
-import logo from "../img/Logo-horizontal-branca.png";
+import logo from "../img/logo-horizontal-branca.png";
 
 import { FaWhatsapp, FaInstagram, FaFacebookF } from "react-icons/fa";
 
