@@ -26,22 +26,11 @@ function formatarValor(valor) {
 }
 
 function montarLocal(curso) {
-  const local = curso.local ?? curso.enderecoCurso ?? curso.endereco;
+  const ruaNumero = [curso.enderecoRua, curso.enderecoNumero]
+    .filter(Boolean)
+    .join(", ");
 
-  if (typeof local === "string") return local;
-
-  const origem = local && typeof local === "object" ? local : curso;
-
-  const rua = origem.rua ?? origem.logradouro;
-  const numero = origem.numero;
-  const bairro = origem.bairro;
-  const cidade = origem.cidade;
-  const uf = origem.uf ?? origem.estado;
-
-  const ruaNumero = [rua, numero].filter(Boolean).join(", ");
-  const cidadeUf = [cidade, uf].filter(Boolean).join(" - ");
-
-  return [ruaNumero, bairro, cidadeUf].filter(Boolean).join(" - ");
+  return [ruaNumero, curso.enderecoCidade].filter(Boolean).join(" - ");
 }
 
 export default function ModalDetalhesCurso({ aberto, fecharModal, curso }) {
@@ -50,32 +39,13 @@ export default function ModalDetalhesCurso({ aberto, fecharModal, curso }) {
   const local = montarLocal(curso);
 
   const linhas = [
-    { titulo: "Curso", valor: curso.nomeCurso || "-" },
-    { titulo: "Turma", valor: curso.nomeTurma ?? curso.turmaNome ?? "-" },
-    {
-      titulo: "Valor pago",
-      valor: formatarValor(
-        curso.valorPago ?? curso.valor ?? curso.turmaPreco ?? curso.preco,
-      ),
-    },
-    {
-      titulo: "Aprovado em",
-      valor: formatarDataHora(
-        curso.dataAprovacao ??
-          curso.aprovadoEm ??
-          curso.dataPagamento ??
-          curso.dataCompra,
-      ),
-    },
-    {
-      titulo: "Início",
-      valor: formatarDataHora(curso.dataInicio ?? curso.turmaDataInicio),
-    },
+    { titulo: "Curso", valor: curso.cursoNome ?? curso.nomeCurso ?? "-" },
+    { titulo: "Turma", valor: curso.turmaNome ?? "-" },
+    { titulo: "Valor", valor: formatarValor(curso.turmaPreco) },
+    { titulo: "Início", valor: formatarDataHora(curso.turmaDataInicio) },
     {
       titulo: "Encerramento",
-      valor: formatarDataHora(
-        curso.dataEncerramento ?? curso.turmaDataEncerramento,
-      ),
+      valor: formatarDataHora(curso.turmaDataEncerramento),
     },
   ];
 
