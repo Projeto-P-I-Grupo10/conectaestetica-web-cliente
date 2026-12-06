@@ -30,8 +30,15 @@ export default function Login() {
     try {
       const data = await loginService({ email, senha });
 
+
       salvarSessao(data);
 
+
+      sessionStorage.setItem("token", data.token);
+      sessionStorage.setItem("idUsuario", data.id);
+      sessionStorage.setItem("tipoUsuario", data.tipoUsuario);
+      sessionStorage.setItem("email", data.email);
+      
       await Swal.fire({
         title: "Login realizado!",
         text: `Bem-vindo, ${data.nome} 👋`,
