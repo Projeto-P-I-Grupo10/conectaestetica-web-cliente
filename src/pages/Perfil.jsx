@@ -28,6 +28,8 @@ import ModalEnderecos from "../assets/components/EnderecoModalUsuario";
 
 import ModalDetalhesCurso from "../assets/components/ModalDetalhesCurso";
 
+import { buscarTurmaPorId, listarTurmas } from "../assets/service/turmas";
+
 import Swal from "sweetalert2";
 
 const LIMITE_CARACTERES = 100;
@@ -154,6 +156,43 @@ export default function PerfilUsuario() {
     }
 
     setEditando(false);
+  }
+
+  async function abrirDetalhes(curso) {
+    const turmaId = curso.turmaId ?? curso.idTurma;
+
+    try {
+      let turma;
+
+      if (turmaId) {
+        turma = await buscarTurmaPorId(turmaId);
+      } else {
+        // Alternativa: a lista de cursos comprados não traz o id da turma,
+        // então procuramos a turma pelo nome do curso.
+        const turmas = await listarTurmas();
+
+        const mesmoCurso = (turmas || []).filter(
+          (t) => t.cursoNome === curso.nomeCurso,
+        );
+
+        turma =
+          mesmoCurso.find((t) => t.turmaNome === curso.nomeTurma) ??
+          mesmoCurso[0];
+      }
+
+      if (!turma) {
+        setCursoDetalhe(curso);
+        return;
+      }
+
+      // Use este log para conferir os nomes dos campos que a API retorna.
+      console.log("Detalhes da turma:", turma);
+
+      setCursoDetalhe({ ...curso, ...turma });
+    } catch (erro) {
+      console.error("Erro ao buscar detalhes da turma", erro);
+      mostrarAlerta("error", "Não foi possível carregar os detalhes do curso.");
+    }
   }
 
   function cancelar() {
@@ -288,7 +327,7 @@ export default function PerfilUsuario() {
 
                           <div className="mt-6">
                             <button
-                              onClick={() => setCursoDetalhe(curso)}
+                              onClick={() => abrirDetalhes(curso)}
                               className="
                                 bg-[#c9a46c]
                                 hover:bg-[#b89258]
