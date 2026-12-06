@@ -26,6 +26,8 @@ import ModalResetNovaSenha from "../assets/components/ModalResetNovaSenha";
 
 import ModalEnderecos from "../assets/components/EnderecoModalUsuario";
 
+import ModalDetalhesCurso from "../assets/components/ModalDetalhesCurso";
+
 import Swal from "sweetalert2";
 
 const LIMITE_CARACTERES = 100;
@@ -52,6 +54,7 @@ export default function PerfilUsuario() {
   const [modalSenhaOpen, setModalSenhaOpen] = useState(false);
   const [modalNovaSenhaOpen, setModalNovaSenhaOpen] = useState(false);
   const [modalEnderecoOpen, setModalEnderecoOpen] = useState(false);
+  const [cursoDetalhe, setCursoDetalhe] = useState(null);
 
   useEffect(() => {
     async function carregarUsuario() {
@@ -281,6 +284,25 @@ export default function PerfilUsuario() {
                             <p className="text-gray-600 leading-relaxed line-clamp-3 wrap-break-word">
                               {curso.descricaoCurso}
                             </p>
+                          </div>
+
+                          <div className="mt-6">
+                            <button
+                              onClick={() => setCursoDetalhe(curso)}
+                              className="
+                                bg-[#c9a46c]
+                                hover:bg-[#b89258]
+                                transition
+                                text-white
+                                px-8
+                                py-3
+                                rounded-full
+                                font-medium
+                                shadow-sm
+                              "
+                            >
+                              Ver detalhes
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -596,6 +618,12 @@ export default function PerfilUsuario() {
       <ModalEnderecos
         aberto={modalEnderecoOpen}
         fecharModal={() => setModalEnderecoOpen(false)}
+      />
+
+      <ModalDetalhesCurso
+        aberto={!!cursoDetalhe}
+        fecharModal={() => setCursoDetalhe(null)}
+        curso={cursoDetalhe}
       />
 
       <Footer />
