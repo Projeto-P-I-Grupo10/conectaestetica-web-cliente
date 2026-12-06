@@ -178,7 +178,6 @@ export default function EnderecoModalUsuario({
     }
 
     if (form.id) {
-
       const atualizado = await editarEndereco(form.id, {
         ...form,
         cep: form.cep.replace(/\D/g, ""),
@@ -400,7 +399,7 @@ export default function EnderecoModalUsuario({
                       </p>
 
                       <p className="text-sm text-gray-500">
-                        CEP {endereco.cep}
+                        CEP {aplicarMascaraCep(endereco.cep || "")}
                       </p>
 
                       {endereco.complemento && (

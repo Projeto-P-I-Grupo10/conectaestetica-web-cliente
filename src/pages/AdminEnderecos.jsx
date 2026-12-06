@@ -27,6 +27,18 @@ function normalizeEndereco(endereco) {
   };
 }
 
+function aplicarMascaraCep(valor) {
+  const numeros = String(valor || "")
+    .replace(/\D/g, "")
+    .slice(0, 8);
+
+  if (numeros.length <= 5) {
+    return numeros;
+  }
+
+  return `${numeros.slice(0, 5)}-${numeros.slice(5)}`;
+}
+
 export default function AdminEnderecos() {
   const [enderecos, setEnderecos] = useState([]);
 
@@ -174,7 +186,9 @@ export default function AdminEnderecos() {
 
                     <span className="text-gray-600">{endereco.estado}</span>
 
-                    <span className="text-gray-600">{endereco.cep}</span>
+                    <span className="text-gray-600">
+                      {aplicarMascaraCep(endereco.cep)}
+                    </span>
 
                     <div className="flex items-center gap-3">
                       <button

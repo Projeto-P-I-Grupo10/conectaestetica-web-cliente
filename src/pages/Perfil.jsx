@@ -26,6 +26,18 @@ import ModalResetNovaSenha from "../assets/components/ModalResetNovaSenha";
 
 import ModalEnderecos from "../assets/components/EnderecoModalUsuario";
 
+import Swal from "sweetalert2";
+
+const LIMITE_CARACTERES = 100;
+
+function mostrarAlerta(icon, texto) {
+  return Swal.fire({
+    icon,
+    text: texto,
+    confirmButtonColor: "#c9a46c",
+  });
+}
+
 export default function PerfilUsuario() {
   const id = sessionStorage.getItem("idUsuario");
 
@@ -36,8 +48,6 @@ export default function PerfilUsuario() {
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [telefone, setTelefone] = useState("");
-
-  const [imagem, setImagem] = useState(null);
 
   const [modalSenhaOpen, setModalSenhaOpen] = useState(false);
   const [modalNovaSenhaOpen, setModalNovaSenhaOpen] = useState(false);
@@ -66,21 +76,32 @@ export default function PerfilUsuario() {
 
   async function salvarAlteracoes() {
     if (!nome || nome.trim() === "") {
-      alert("O nome não pode ser vazio.");
+      mostrarAlerta("warning", "O nome não pode ser vazio.");
+      return;
+    }
+
+    if (nome.length > LIMITE_CARACTERES || email.length > LIMITE_CARACTERES) {
+      mostrarAlerta(
+        "warning",
+        `Nome e e-mail devem ter no máximo ${LIMITE_CARACTERES} caracteres.`,
+      );
       return;
     }
 
     const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
     if (!emailValido) {
-      alert("E-mail inválido.");
+      mostrarAlerta("warning", "E-mail inválido.");
       return;
     }
 
     const telefoneLimpo = telefone.replace(/\D/g, "");
 
     if (telefoneLimpo.length < 10) {
-      alert("Telefone inválido. Informe pelo menos 10 dígitos.");
+      mostrarAlerta(
+        "warning",
+        "Telefone inválido. Informe pelo menos 10 dígitos.",
+      );
       return;
     }
 
@@ -90,7 +111,7 @@ export default function PerfilUsuario() {
       usuario.telefone.replace(/\D/g, "") === telefoneLimpo;
 
     if (dadosIguais) {
-      alert("Nenhuma alteração detectada.");
+      mostrarAlerta("info", "Nenhuma alteração detectada.");
       setEditando(false);
       return;
     }
@@ -105,11 +126,26 @@ export default function PerfilUsuario() {
     try {
       const response = await atualizarUsuario(usuarioAtualizado, id);
 
-      console.log("Usuário atualizado:", response);
+      if (!response) {
+        mostrarAlerta("error", "Não foi possível atualizar os dados.");
+        return;
+      }
 
-      sessionStorage.setItem("nome", response.nome);
+      const dadosNovos = { ...usuarioAtualizado, ...response };
 
-      window.location.reload();
+      setUsuario(dadosNovos);
+      setNome(dadosNovos.nome);
+      setEmail(dadosNovos.email);
+      setTelefone(dadosNovos.telefone);
+
+      window.dispatchEvent(new Event("usuarioAtualizado"));
+
+      Swal.fire({
+        icon: "success",
+        text: "Dados atualizados com sucesso.",
+        timer: 1800,
+        showConfirmButton: false,
+      });
     } catch (erro) {
       console.error("Erro ao atualizar usuário", erro);
     }
@@ -123,18 +159,6 @@ export default function PerfilUsuario() {
     setNome(usuario.nome);
     setEmail(usuario.email);
     setTelefone(usuario.telefone);
-  }
-
-  function handleImagemChange(event) {
-    const file = event.target.files[0];
-
-    if (file) {
-      const previewUrl = URL.createObjectURL(file);
-
-      setImagem(previewUrl);
-
-      // upload futuramente
-    }
   }
 
   function formatarTelefone(valor) {
@@ -181,7 +205,7 @@ export default function PerfilUsuario() {
             </div>
 
             {/* GRID */}
-            <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-10">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-10">
               {/* CURSOS */}
               <div>
                 {/* HEADER CURSOS */}
@@ -245,33 +269,18 @@ export default function PerfilUsuario() {
                         />
 
                         {/* CONTEUDO */}
-                        <div className="flex-1 p-6 flex flex-col justify-between">
+                        <div className="flex-1 min-w-0 p-6 flex flex-col justify-between">
                           <div>
-                            <h3 className="text-2xl font-medium text-[#3d2b1f] mb-3">
+                            <h3
+                              className="text-2xl font-medium text-[#3d2b1f] mb-3 truncate"
+                              title={curso.nomeCurso}
+                            >
                               {curso.nomeCurso}
                             </h3>
 
-                            <p className="text-gray-600 leading-relaxed">
+                            <p className="text-gray-600 leading-relaxed line-clamp-3 wrap-break-word">
                               {curso.descricaoCurso}
                             </p>
-                          </div>
-
-                          <div className="mt-6">
-                            <button
-                              className="
-                                bg-[#c9a46c]
-                                hover:bg-[#b89258]
-                                transition
-                                text-white
-                                px-8
-                                py-3
-                                rounded-full
-                                font-medium
-                                shadow-sm
-                              "
-                            >
-                              Acessar curso
-                            </button>
                           </div>
                         </div>
                       </div>
@@ -316,67 +325,27 @@ export default function PerfilUsuario() {
                 "
               >
                 {/* AVATAR */}
-                <div className="flex flex-col items-center text-center mb-10">
-                  <div className="relative">
-                    <div
-                      className="
-                        w-32
-                        h-32
-                        rounded-full
-                        overflow-hidden
-                        bg-[#e7d8c9]
-                        flex
-                        items-center
-                        justify-center
-                        text-[#6B4A3A]
-                      "
-                    >
-                      {imagem ? (
-                        <img
-                          src={imagem}
-                          alt="Avatar"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <User size={42} />
-                      )}
-                    </div>
-
-                    {/* BOTAO IMAGEM */}
-                    <label
-                      htmlFor="uploadImagem"
-                      className="
-                        absolute
-                        bottom-1
-                        right-1
-                        w-10
-                        h-10
-                        rounded-full
-                        bg-white
-                        border
-                        border-[#ece7e2]
-                        flex
-                        items-center
-                        justify-center
-                        shadow-sm
-                        hover:bg-[#f5f5f5]
-                        transition
-                        cursor-pointer
-                      "
-                    >
-                      <Pencil size={16} />
-                    </label>
-
-                    <input
-                      id="uploadImagem"
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={handleImagemChange}
-                    />
+                <div className="flex flex-col items-center text-center mb-10 w-full min-w-0">
+                  <div
+                    className="
+                      w-32
+                      h-32
+                      rounded-full
+                      overflow-hidden
+                      bg-[#e7d8c9]
+                      flex
+                      items-center
+                      justify-center
+                      text-[#6B4A3A]
+                    "
+                  >
+                    <User size={42} />
                   </div>
 
-                  <h2 className="text-2xl font-medium text-[#3d2b1f] mt-5">
+                  <h2
+                    className="text-2xl font-medium text-[#3d2b1f] mt-5 w-full truncate"
+                    title={usuario?.nome}
+                  >
                     {usuario?.nome}
                   </h2>
 
@@ -443,6 +412,7 @@ export default function PerfilUsuario() {
                         <input
                           type="text"
                           value={nome}
+                          maxLength={LIMITE_CARACTERES}
                           onChange={(e) => setNome(e.target.value)}
                           className="
                             w-full
@@ -456,7 +426,12 @@ export default function PerfilUsuario() {
                           "
                         />
                       ) : (
-                        <p className="text-[#3d2b1f]">{usuario?.nome}</p>
+                        <p
+                          className="text-[#3d2b1f] truncate"
+                          title={usuario?.nome}
+                        >
+                          {usuario?.nome}
+                        </p>
                       )}
                     </div>
 
@@ -472,6 +447,7 @@ export default function PerfilUsuario() {
                         <input
                           type="text"
                           value={email}
+                          maxLength={LIMITE_CARACTERES}
                           onChange={(e) => setEmail(e.target.value)}
                           className="
                             w-full
@@ -485,7 +461,12 @@ export default function PerfilUsuario() {
                           "
                         />
                       ) : (
-                        <p className="text-[#3d2b1f]">{usuario?.email}</p>
+                        <p
+                          className="text-[#3d2b1f] truncate"
+                          title={usuario?.email}
+                        >
+                          {usuario?.email}
+                        </p>
                       )}
                     </div>
 

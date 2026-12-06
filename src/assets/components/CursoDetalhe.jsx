@@ -1,4 +1,11 @@
-import { Star, BookOpen, User, CalendarDays, Users } from "lucide-react";
+import {
+  Star,
+  BookOpen,
+  User,
+  CalendarDays,
+  Users,
+  CheckCircle,
+} from "lucide-react";
 
 import CursoCard from "./CursoCard";
 import AvaliacaoForm from "./AvaliacaoForm";
@@ -8,6 +15,27 @@ import { useEffect, useState } from "react";
 import { listarAvaliacoesCurso } from "../service/avaliacaoCurso";
 
 import { exibirCursoDetalheId } from "../service/cursos";
+import { listarTurmasCompradasPorUsuario } from "../service/usuarios";
+
+// Verifica se a turma (ou, se a lista não trouxer o id da turma, o curso)
+// já está entre os cursos comprados pelo usuário.
+function usuarioJaPossui(comprados, curso) {
+  return (comprados || []).some((comprado) => {
+    const turmaComprada = comprado.turmaId ?? comprado.idTurma;
+
+    if (turmaComprada != null && curso?.turmaId != null) {
+      return Number(turmaComprada) === Number(curso.turmaId);
+    }
+
+    const cursoComprado = comprado.cursoId ?? comprado.idCurso;
+
+    if (cursoComprado != null && curso?.cursoId != null) {
+      return Number(cursoComprado) === Number(curso.cursoId);
+    }
+
+    return false;
+  });
+}
 
 export default function CursoDetalhe() {
   const { id } = useParams();
@@ -15,6 +43,7 @@ export default function CursoDetalhe() {
   const navigate = useNavigate();
 
   const [curso, setCurso] = useState({});
+  const [jaPossui, setJaPossui] = useState(false);
   const [avaliacaoCurso, setAvaliacaoCurso] = useState({
     media: 0,
     quantidade: 0,
@@ -36,6 +65,17 @@ export default function CursoDetalhe() {
           media: media.toFixed(1),
           quantidade,
         });
+
+        const idUsuario = sessionStorage.getItem("idUsuario");
+
+        if (idUsuario) {
+          const comprados = await listarTurmasCompradasPorUsuario(idUsuario);
+
+          // Use este log para conferir os nomes dos campos que a API retorna.
+          console.log("Cursos comprados:", comprados);
+
+          setJaPossui(usuarioJaPossui(comprados, data));
+        }
 
         console.log("Curso recebido:", data);
         console.log("Avaliações recebidas:", avaliacoes);
@@ -154,27 +194,30 @@ export default function CursoDetalhe() {
                 <h2 className="text-4xl font-semibold text-[#3d2b1f]">
                   {precoFormatado}
                 </h2>
-
               </div>
 
               {/* BOTÕES */}
               <div className="flex flex-col md:flex-row gap-4">
-                <button
-                  onClick={() => navigate(`/pagamentos/${curso?.turmaId}`)}
-                  className="
-                    bg-[#c9a46c]
-                    hover:bg-[#b89258]
-                    transition
-                    text-white
-                    px-10
-                    py-4
-                    rounded-full
-                    font-medium
-                    shadow-sm
-                  "
-                >
-                  Comprar curso
-                </button>
+                {jaPossui ? (
+                  <CursoAdquirido className="px-10 py-4" />
+                ) : (
+                  <button
+                    onClick={() => navigate(`/pagamentos/${curso?.turmaId}`)}
+                    className="
+                      bg-[#c9a46c]
+                      hover:bg-[#b89258]
+                      transition
+                      text-white
+                      px-10
+                      py-4
+                      rounded-full
+                      font-medium
+                      shadow-sm
+                    "
+                  >
+                    Comprar curso
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -447,31 +490,60 @@ export default function CursoDetalhe() {
                 {avaliacaoCurso.media} • {avaliacaoCurso.quantidade} avaliações
               </p>
 
-              <button
-                onClick={() => navigate(`/pagamentos/${curso?.turmaId}`)}
-                className="
-                  w-full
-                  bg-[#c9a46c]
-                  hover:bg-[#b89258]
-                  transition
-                  text-white
-                  py-4
-                  rounded-full
-                  font-medium
-                  shadow-sm
-                "
-              >
-                Comprar curso
-              </button>
+              {jaPossui ? (
+                <CursoAdquirido className="w-full py-4" />
+              ) : (
+                <>
+                  <button
+                    onClick={() => navigate(`/pagamentos/${curso?.turmaId}`)}
+                    className="
+                      w-full
+                      bg-[#c9a46c]
+                      hover:bg-[#b89258]
+                      transition
+                      text-white
+                      py-4
+                      rounded-full
+                      font-medium
+                      shadow-sm
+                    "
+                  >
+                    Comprar curso
+                  </button>
 
-              <p className="text-center text-sm text-gray-500">
-                Pagamento 100% seguro
-              </p>
+                  <p className="text-center text-sm text-gray-500">
+                    Pagamento 100% seguro
+                  </p>
+                </>
+              )}
             </div>
           </aside>
         </div>
       </div>
     </main>
+  );
+}
+
+function CursoAdquirido({ className = "" }) {
+  return (
+    <div
+      className={`
+        flex
+        items-center
+        justify-center
+        gap-2
+        bg-green-50
+        border
+        border-green-200
+        text-green-700
+        rounded-full
+        font-medium
+        ${className}
+      `}
+    >
+      <CheckCircle size={20} />
+      Curso já adquirido
+    </div>
   );
 }
 

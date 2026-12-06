@@ -20,6 +20,7 @@ export default function Login() {
         title: "Campos inválidos",
         text: "Preencha todos os campos corretamente",
         icon: "warning",
+        confirmButtonColor: "#c9a46c",
       });
       return;
     }
@@ -29,15 +30,14 @@ export default function Login() {
 
       sessionStorage.setItem("token", data.token);
       sessionStorage.setItem("idUsuario", data.id);
-      sessionStorage.setItem("email", data.email);
-      sessionStorage.setItem("nome", data.nome);
       sessionStorage.setItem("tipoUsuario", data.tipoUsuario);
 
       await Swal.fire({
         title: "Login realizado!",
         text: `Bem-vindo, ${data.nome} 👋`,
-        icon: "success",  
+        icon: "success",
         confirmButtonText: "Continuar",
+        confirmButtonColor: "#c9a46c",
       });
 
       navigate("/cursos");
@@ -48,6 +48,7 @@ export default function Login() {
         title: "Erro no login",
         text: "Email ou senha inválidos",
         icon: "error",
+        confirmButtonColor: "#c9a46c",
       });
     }
   };
@@ -106,7 +107,11 @@ export default function Login() {
 
             <div className="text-right mt-2">
               <span
-                onClick={() => navigate("/esqueci-senha", { state: { email: emailValido ? email : "" } })}
+                onClick={() =>
+                  navigate("/esqueci-senha", {
+                    state: { email: emailValido ? email : "" },
+                  })
+                }
                 className="text-xs underline cursor-pointer text-[#c9a46c] hover:text-[#b8935c]"
               >
                 Esqueci minha senha
@@ -135,7 +140,10 @@ export default function Login() {
         {/* LINK */}
         <p className="text-xs text-center mt-6 text-gray-500">
           Não tem conta?{" "}
-          <span className="underline cursor-pointer text-[#c9a46c]">
+          <span
+            onClick={() => navigate("/cadastro")}
+            className="underline cursor-pointer text-[#c9a46c]"
+          >
             Cadastre-se
           </span>
         </p>

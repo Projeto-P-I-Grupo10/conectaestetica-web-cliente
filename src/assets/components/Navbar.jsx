@@ -1,16 +1,32 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import logo from "../img/Logo-horizontal-preta.png";
 import { useNavigate } from "react-router-dom";
+import { detalharUsuario } from "../service/usuarios";
 
 export default function Navbar() {
   const navigate = useNavigate();
 
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const [usuario] = useState(() => {
-    return sessionStorage.getItem("nome") || "";
-  });
+  const idUsuario = sessionStorage.getItem("idUsuario");
+  const logado = !!idUsuario;
+
+  const [nome, setNome] = useState("");
+
+  useEffect(() => {
+    if (!idUsuario) return;
+
+    async function carregarNome() {
+      const data = await detalharUsuario(idUsuario);
+
+      if (data?.nome) {
+        setNome(data.nome);
+      }
+    }
+
+    carregarNome();
+  }, [idUsuario]);
 
   const handleLogout = () => {
     sessionStorage.clear();
@@ -56,10 +72,13 @@ export default function Navbar() {
 
           {/* Botões Desktop */}
           <div className="hidden md:flex items-center gap-3">
-            {usuario ? (
+            {logado ? (
               <>
-                <span className="text-[#6B4A3A] font-medium">
-                  Olá, {usuario}
+                <span
+                  className="text-[#6B4A3A] font-medium max-w-50 truncate"
+                  title={nome}
+                >
+                  Olá, {nome}
                 </span>
 
                 {/* Perfil */}
@@ -175,9 +194,14 @@ export default function Navbar() {
 
           <hr />
 
-          {usuario ? (
+          {logado ? (
             <>
-              <span className="font-medium text-[#6B4A3A]">Olá, {usuario}</span>
+              <span
+                className="font-medium text-[#6B4A3A] truncate"
+                title={nome}
+              >
+                Olá, {nome}
+              </span>
 
               {/* Perfil */}
               <button
