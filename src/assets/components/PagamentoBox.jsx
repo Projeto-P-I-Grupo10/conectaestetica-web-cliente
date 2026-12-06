@@ -6,7 +6,21 @@ import {
   carregarQrCodeAtivo,
 } from "../service/pagamento";
 import { exibirCursoDetalheId } from "../service/cursos";
+import { listarTurmasCompradasPorUsuario } from "../service/usuarios";
+import { segundosAte } from "../utils/dataHora";
+import { obterIdUsuario } from "../utils/sessao";
+import { Link, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
+
+const INTERVALO_CONSULTA_MS = 5000;
+const STATUS_ENCERRADOS = ["expired", "cancelled"];
+const REDIRECIONAR_PERFIL_MS = 4000;
+
+function turmaJaComprada(comprados, idTurma) {
+  return (comprados || []).some(
+    (comprado) => Number(comprado.turmaId ?? comprado.idTurma) === Number(idTurma)
+  );
+}
 
 export default function PagamentoBox({ id }) {
   const [metodo, setMetodo] = useState(null);
@@ -14,12 +28,16 @@ export default function PagamentoBox({ id }) {
   const [pagamento, setPagamento] = useState(null);
   const [tempoRestante, setTempoRestante] = useState(null);
   const [gerandoPix, setGerandoPix] = useState(false);
+  const [aprovado, setAprovado] = useState(null);
 
   const countdownRef = useRef(null);
   const pollingRef = useRef(null);
+  const consultaAtivaRef = useRef(null);
+  const montadoRef = useRef(false);
 
+  const navigate = useNavigate();
   const idCurso = Number(id);
-  const idUsuario = Number(sessionStorage.getItem("idUsuario"));
+  const idUsuario = Number(obterIdUsuario());
 
   useEffect(() => {
     async function carregarCurso() {
@@ -42,8 +60,30 @@ export default function PagamentoBox({ id }) {
     let cancelado = false;
 
     (async () => {
+      const comprados = await listarTurmasCompradasPorUsuario(idUsuario);
+      if (cancelado) return;
+      if (turmaJaComprada(comprados, idCurso)) {
+        setAprovado("antes");
+        return;
+      }
+
       const ativo = await carregarQrCodeAtivo(idCurso, idUsuario);
       if (cancelado || !ativo) return;
+
+      let status = null;
+      try {
+        const resposta = await consultarStatusPix(idCurso, idUsuario);
+        status = resposta?.status?.toLowerCase();
+      } catch (erro) {
+        console.error("Erro ao consultar status:", erro);
+      }
+      if (cancelado) return;
+
+      if (status === "approved") {
+        setAprovado("antes");
+        return;
+      }
+      if (STATUS_ENCERRADOS.includes(status)) return;
 
       setMetodo("pix");
       exibirQr(ativo);
@@ -59,7 +99,13 @@ export default function PagamentoBox({ id }) {
   }, [idCurso, idUsuario]);
 
   // Limpa os timers ao desmontar o componente.
-  useEffect(() => limparTimers, []);
+  useEffect(() => {
+    montadoRef.current = true;
+    return () => {
+      montadoRef.current = false;
+      limparTimers();
+    };
+  }, []);
 
   function limparTimers() {
     if (countdownRef.current) {
@@ -67,9 +113,10 @@ export default function PagamentoBox({ id }) {
       countdownRef.current = null;
     }
     if (pollingRef.current) {
-      clearInterval(pollingRef.current);
+      clearTimeout(pollingRef.current);
       pollingRef.current = null;
     }
+    consultaAtivaRef.current = null;
   }
 
   function exibirQr(data) {
@@ -77,19 +124,17 @@ export default function PagamentoBox({ id }) {
     setGerandoPix(false);
   }
 
-  function segundosRestantesAte(dataExpiracao) {
-    if (!dataExpiracao) return 0;
-    const restante = Math.floor((new Date(dataExpiracao) - new Date()) / 1000);
-    return Math.max(0, restante);
-  }
-
-  // Countdown derivado de dataExpiracao (hora do servidor), nunca de um valor
-  // fixo. Assim, reabrir com 6 min restantes mostra 6 min.
   function iniciarCountdown(dataExpiracao) {
     if (countdownRef.current) clearInterval(countdownRef.current);
+    countdownRef.current = null;
+
+    if (segundosAte(dataExpiracao) === null) {
+      setTempoRestante(null);
+      return;
+    }
 
     const atualizar = () => {
-      const restante = segundosRestantesAte(dataExpiracao);
+      const restante = segundosAte(dataExpiracao) ?? 0;
       setTempoRestante(restante);
       if (restante <= 0) {
         clearInterval(countdownRef.current);
@@ -102,35 +147,21 @@ export default function PagamentoBox({ id }) {
   }
 
   function iniciarPollingStatus() {
-    if (pollingRef.current) clearInterval(pollingRef.current);
+    if (pollingRef.current) clearTimeout(pollingRef.current);
 
-    pollingRef.current = setInterval(async () => {
+    const consulta = {};
+    consultaAtivaRef.current = consulta;
+    const ativa = () => consultaAtivaRef.current === consulta;
+
+    const consultar = async () => {
+      pollingRef.current = null;
+
+      let status;
       try {
         const statusResponse = await consultarStatusPix(idCurso, idUsuario);
-        const status = statusResponse?.status?.toLowerCase();
-
-        if (status === "approved") {
-          limparTimers();
-          setTempoRestante(null);
-
-          Swal.fire({
-            title: "Pagamento aprovado!",
-            text: "Seu curso foi liberado 🎉",
-            icon: "success",
-            confirmButtonText: "Continuar",
-          });
-        } else if (status === "expired" || status === "cancelled") {
-          limparTimers();
-          setTempoRestante(null);
-          setPagamento(null);
-
-          Swal.fire({
-            title: "Tempo esgotado",
-            text: "O PIX expirou, gere outro pagamento",
-            icon: "warning",
-          });
-        }
+        status = statusResponse?.status?.toLowerCase();
       } catch (error) {
+        if (!ativa()) return;
         console.error("Erro ao consultar status:", error);
         limparTimers();
 
@@ -139,8 +170,45 @@ export default function PagamentoBox({ id }) {
           text: "Falha ao verificar pagamento",
           icon: "error",
         });
+        return;
       }
-    }, 5000);
+
+      if (!ativa()) return;
+
+      if (status === "approved") {
+        limparTimers();
+        setTempoRestante(null);
+        setAprovado("agora");
+
+        await Swal.fire({
+          title: "Pagamento aprovado!",
+          text: "Seu curso foi liberado 🎉 Você será levado para Meu perfil.",
+          icon: "success",
+          confirmButtonText: "Ver meus cursos",
+          timer: REDIRECIONAR_PERFIL_MS,
+          timerProgressBar: true,
+        });
+        if (montadoRef.current) navigate("/perfil");
+        return;
+      }
+
+      if (STATUS_ENCERRADOS.includes(status)) {
+        limparTimers();
+        setTempoRestante(null);
+        setPagamento(null);
+
+        Swal.fire({
+          title: "Tempo esgotado",
+          text: "O PIX expirou, gere outro pagamento",
+          icon: "warning",
+        });
+        return;
+      }
+
+      pollingRef.current = setTimeout(consultar, INTERVALO_CONSULTA_MS);
+    };
+
+    pollingRef.current = setTimeout(consultar, INTERVALO_CONSULTA_MS);
   }
 
   function limitarTexto(texto, limite = 20) {
@@ -178,7 +246,6 @@ export default function PagamentoBox({ id }) {
       metodoPagamento: tipo,
       idTurma: idCurso,
       idUsuario,
-      email: sessionStorage.getItem("email"),
       valor: parseFloat(cursoData?.turmaPreco),
     };
 
@@ -197,20 +264,8 @@ export default function PagamentoBox({ id }) {
       setGerandoPix(false);
 
       if (e.response?.status === 409) {
-        // Já existe um PIX pendente: recupera o QR ativo e reexibe.
-        const ativo = await carregarQrCodeAtivo(idCurso, idUsuario);
-        if (ativo) {
-          exibirQr(ativo);
-          iniciarCountdown(ativo.dataExpiracao);
-          iniciarPollingStatus();
-          return;
-        }
-
-        Swal.fire({
-          title: "Atenção",
-          text: "Já existe um pagamento PIX pendente para este curso.",
-          icon: "info",
-        });
+        setMetodo(null);
+        setAprovado("antes");
       } else {
         console.error(e);
 
@@ -227,6 +282,27 @@ export default function PagamentoBox({ id }) {
     const min = String(Math.floor(segundos / 60)).padStart(2, "0");
     const sec = String(segundos % 60).padStart(2, "0");
     return `${min}:${sec}`;
+  }
+
+  if (aprovado) {
+    return (
+      <div className="bg-white p-6 rounded-xl shadow-md w-[320px] flex flex-col gap-3 items-center text-center">
+        <p className="text-green-700 font-semibold text-lg">
+          {aprovado === "antes" ? "Curso já comprado" : "Pagamento aprovado"}
+        </p>
+        <p className="text-sm text-gray-600">
+          {aprovado === "antes"
+            ? "Este curso já está liberado para você."
+            : "Redirecionando para Meu perfil..."}
+        </p>
+        <Link
+          to="/perfil"
+          className="bg-[#c49a6c] text-white px-4 py-2 rounded-md"
+        >
+          Ver em Meu perfil
+        </Link>
+      </div>
+    );
   }
 
   return (

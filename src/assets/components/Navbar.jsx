@@ -3,13 +3,14 @@ import { Menu, X } from "lucide-react";
 import logo from "../img/Logo-horizontal-preta.png";
 import { useNavigate } from "react-router-dom";
 import { detalharUsuario } from "../service/usuarios";
+import { encerrarSessao, obterIdUsuario, useSessaoAtiva } from "../utils/sessao";
 
 export default function Navbar() {
   const navigate = useNavigate();
 
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const idUsuario = sessionStorage.getItem("idUsuario");
+  const idUsuario = useSessaoAtiva() ? obterIdUsuario() : null;
   const logado = !!idUsuario;
 
   const [nome, setNome] = useState("");
@@ -29,7 +30,7 @@ export default function Navbar() {
   }, [idUsuario]);
 
   const handleLogout = () => {
-    sessionStorage.clear();
+    encerrarSessao({ avisarTelas: false });
     window.location.reload();
   };
 

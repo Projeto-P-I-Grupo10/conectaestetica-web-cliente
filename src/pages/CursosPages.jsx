@@ -9,6 +9,7 @@ import CursoCard from "../assets/components/CursoCard";
 
 import { listarCurso } from "../assets/service/cursos";
 import api from "../assets/service/api";
+import { obterIdUsuario } from "../assets/utils/sessao";
 
 export default function CursosPage() {
   const [cursos, setCursos] = useState([]);
@@ -56,7 +57,7 @@ export default function CursosPage() {
     setCursosProximos(null);
 
     try {
-      const idUsuario = Number(sessionStorage.getItem("idUsuario"));
+      const idUsuario = Number(obterIdUsuario());
 
       const resEnderecos = await api.get(`/historicos-endereco/usuario/${idUsuario}`);
       const enderecos = resEnderecos.data;

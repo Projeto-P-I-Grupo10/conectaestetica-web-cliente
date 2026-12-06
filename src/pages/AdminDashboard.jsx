@@ -11,16 +11,11 @@ import {
 
 import SidebarAdmin from "../assets/components-admin/SidebarAdmin";
 import { dashboardService } from "../assets/service/dashboard";
+import { dataEmBrasilia } from "../assets/utils/dataHora";
 
-function formatarDataInput(data) {
-  return data.toISOString().split("T")[0];
-}
+const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
 
 export default function AdminDashboard() {
-  const hoje = new Date();
-
-  const seteDiasAtras = new Date();
-  seteDiasAtras.setDate(hoje.getDate() - 7);
 
   const [faturamentoTotal, setFaturamentoTotal] = useState(0);
   const [ticketMedio, setTicketMedio] = useState(0);
@@ -33,10 +28,10 @@ export default function AdminDashboard() {
   const [vendasPorDia, setVendasPorDia] = useState([]);
   const [top5, setTop5] = useState([]);
 
-  const [dataInicioFiltro, setDataInicioFiltro] = useState(
-    formatarDataInput(seteDiasAtras)
+  const [dataInicioFiltro, setDataInicioFiltro] = useState(() =>
+    dataEmBrasilia(Date.now() - SETE_DIAS_MS)
   );
-  const [dataFimFiltro, setDataFimFiltro] = useState(formatarDataInput(hoje));
+  const [dataFimFiltro, setDataFimFiltro] = useState(() => dataEmBrasilia());
 
   useEffect(() => {
     buscarDadosDashboard();

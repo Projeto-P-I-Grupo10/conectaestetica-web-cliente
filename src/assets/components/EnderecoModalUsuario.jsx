@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { X, Plus, MapPin, Trash2, CheckCircle } from "lucide-react";
+import { obterIdUsuario } from "../utils/sessao";
 import {
   cadastrarEndereco,
   deletarEndereco,
@@ -27,10 +28,10 @@ export default function EnderecoModalUsuario({
     cidade: "",
     uf: "",
   });
-  const usuarioId = Number(sessionStorage.getItem("idUsuario"));
+  const usuarioId = Number(obterIdUsuario());
   console.log(
-    "usuarioId do sessionStorage:",
-    sessionStorage.getItem("idUsuario"),
+    "usuarioId da sessão:",
+    obterIdUsuario(),
   );
 
   useEffect(() => {

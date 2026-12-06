@@ -29,6 +29,7 @@ import ModalEnderecos from "../assets/components/EnderecoModalUsuario";
 import ModalDetalhesCurso from "../assets/components/ModalDetalhesCurso";
 
 import { buscarTurmaPorId, listarTurmas } from "../assets/service/turmas";
+import { obterIdUsuario } from "../assets/utils/sessao";
 
 import Swal from "sweetalert2";
 
@@ -43,7 +44,7 @@ function mostrarAlerta(icon, texto) {
 }
 
 export default function PerfilUsuario() {
-  const id = sessionStorage.getItem("idUsuario");
+  const id = obterIdUsuario();
 
   const [usuario, setUsuario] = useState({});
   const [cursos, setCursos] = useState([]);

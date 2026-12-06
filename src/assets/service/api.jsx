@@ -1,15 +1,10 @@
-import axios from "axios";
+﻿import axios from "axios";
+import { configurarAutenticacao } from "../utils/sessao";
 
 const api = axios.create({
   baseURL: "http://100.51.219.135:8080/api",
 });
 
-api.interceptors.request.use(config => {
-  const token = sessionStorage.getItem("token");
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+configurarAutenticacao(api);
 
 export default api;

@@ -14,11 +14,12 @@ import {
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { logoutUsuario } from "../service/usuarios";
+import { encerrarSessao, obterTipoUsuario } from "../utils/sessao";
 
 export default function SidebarAdmin() {
   const navigate = useNavigate();
   const location = useLocation();
-  const tipoUsuario = sessionStorage.getItem("tipoUsuario");
+  const tipoUsuario = obterTipoUsuario();
   const ehAdmin = tipoUsuario === "ADMIN";
 
   const [cursosAberto, setCursosAberto] = useState(true);
@@ -28,11 +29,7 @@ export default function SidebarAdmin() {
     try {
       await logoutUsuario();
 
-      sessionStorage.removeItem("token");
-      sessionStorage.removeItem("idUsuario");
-      sessionStorage.removeItem("email");
-      sessionStorage.removeItem("nome");
-      sessionStorage.removeItem("tipoUsuario");
+      encerrarSessao({ avisarTelas: false });
 
       navigate("/login", { replace: true });
     } catch (error) {

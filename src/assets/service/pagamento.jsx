@@ -1,5 +1,6 @@
 import api from "./api";
 import apiPag from "./apiPagamento";
+import { instanteEmMs } from "../utils/dataHora";
 
 
 export async function dispararPagamentoPix(dados) {
@@ -41,8 +42,8 @@ export async function carregarQrCodeAtivo(idCurso, idUsuario) {
     const { data } = await apiPag.get(
       `/pagamentos/${idCurso}/${idUsuario}/qrcode`
     );
-    const expira = data?.dataExpiracao ? new Date(data.dataExpiracao) : null;
-    if (data?.qrCode && expira && expira > new Date()) {
+    const expiraEm = data?.qrCode ? instanteEmMs(data.dataExpiracao) : null;
+    if (expiraEm !== null && expiraEm > Date.now()) {
       return data; // QR ainda válido → reexibir
     }
   } catch (error) {

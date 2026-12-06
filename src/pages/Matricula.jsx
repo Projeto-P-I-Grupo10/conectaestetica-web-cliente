@@ -6,6 +6,7 @@ import Swal from "sweetalert2";
 import Navbar from "../assets/components/Navbar";
 import Footer from "../assets/components/Footer";
 import { useLocation, useNavigate } from "react-router-dom";
+import { obterIdUsuario } from "../assets/utils/sessao";
 
 export default function MatriculaPage() {
   const location = useLocation()
@@ -45,7 +46,7 @@ export default function MatriculaPage() {
       }
 
       const payload = {
-        usuarioId: sessionStorage.idUsuario,
+        usuarioId: obterIdUsuario(),
         turmaId: dadosRecebidos.turmaId,
         documentos: certificado
           ? [

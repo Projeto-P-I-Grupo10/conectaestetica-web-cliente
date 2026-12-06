@@ -16,6 +16,7 @@ import { listarAvaliacoesCurso } from "../service/avaliacaoCurso";
 
 import { exibirCursoDetalheId } from "../service/cursos";
 import { listarTurmasCompradasPorUsuario } from "../service/usuarios";
+import { obterIdUsuario } from "../utils/sessao";
 
 // Verifica se a turma (ou, se a lista não trouxer o id da turma, o curso)
 // já está entre os cursos comprados pelo usuário.
@@ -66,7 +67,7 @@ export default function CursoDetalhe() {
           quantidade,
         });
 
-        const idUsuario = sessionStorage.getItem("idUsuario");
+        const idUsuario = obterIdUsuario();
 
         if (idUsuario) {
           const comprados = await listarTurmasCompradasPorUsuario(idUsuario);
@@ -542,7 +543,7 @@ function CursoAdquirido({ className = "" }) {
       `}
     >
       <CheckCircle size={20} />
-      Curso já adquirido
+      Curso já comprado
     </div>
   );
 }

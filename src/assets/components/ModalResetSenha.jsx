@@ -1,6 +1,7 @@
 import { Eye, EyeOff, Lock, X } from "lucide-react";
 import { useState } from "react";
 import { verificarSenhaUsuario } from "../service/usuarios";
+import { obterIdUsuario } from "../utils/sessao";
 import ModalResetNovaSenha from "./ModalResetNovaSenha";
 
 export default function ModalResetSenha({
@@ -10,7 +11,7 @@ export default function ModalResetSenha({
 }) {
   const [showSenhaAtual, setShowSenhaAtual] = useState(false);
   const [showSenhaNova, setShowSenhaNova] = useState(false);
-  const id = sessionStorage.getItem("idUsuario");
+  const id = obterIdUsuario();
   const [senha, setSenha] = useState("");
 
       async function verificarSenhaUsuarioModal() {

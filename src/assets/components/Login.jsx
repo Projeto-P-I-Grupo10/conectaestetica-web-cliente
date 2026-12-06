@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { loginService } from "../service/usuarios";
 import { Eye, EyeOff } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Swal from "sweetalert2";
+import { destinoAposLogin, salvarSessao } from "../utils/sessao";
 
 export default function Login() {
   const navigate = useNavigate();
+  const [parametros] = useSearchParams();
 
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
@@ -28,9 +30,7 @@ export default function Login() {
     try {
       const data = await loginService({ email, senha });
 
-      sessionStorage.setItem("token", data.token);
-      sessionStorage.setItem("idUsuario", data.id);
-      sessionStorage.setItem("tipoUsuario", data.tipoUsuario);
+      salvarSessao(data);
 
       await Swal.fire({
         title: "Login realizado!",
@@ -40,7 +40,7 @@ export default function Login() {
         confirmButtonColor: "#c9a46c",
       });
 
-      navigate("/cursos");
+      navigate(destinoAposLogin(parametros.get("voltarPara")) ?? "/cursos");
     } catch (e) {
       console.error(e);
 

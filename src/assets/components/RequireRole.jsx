@@ -1,11 +1,13 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
+import { obterTipoUsuario, urlDoLogin, useSessaoAtiva } from "../utils/sessao";
 
 export default function RequireRole({ roles, children }) {
-  const token = sessionStorage.getItem("token");
-  const tipoUsuario = sessionStorage.getItem("tipoUsuario");
+  const location = useLocation();
+  const token = useSessaoAtiva();
+  const tipoUsuario = obterTipoUsuario();
 
   if (!token) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={urlDoLogin(location.pathname + location.search)} replace />;
   }
 
   if (!roles.includes(tipoUsuario)) {

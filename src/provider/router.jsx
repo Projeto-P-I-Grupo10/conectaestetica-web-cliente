@@ -22,6 +22,7 @@ import AdminAdministradores from "../pages/AdminAdministradores";
 import AdminAlunos from "../pages/AdminAlunos";
 import AdminCompras from "../pages/AdminCompras";
 import RequireRole from "../assets/components/RequireRole";
+import RequireLogin from "../assets/components/RequireLogin";
 
 export const router = createBrowserRouter([
   {
@@ -55,11 +56,19 @@ export const router = createBrowserRouter([
   },
   {
     path: "/pagamentos/:id",
-    element: <Pagamento />,
+    element: (
+      <RequireLogin>
+        <Pagamento />
+      </RequireLogin>
+    ),
   },
   {
     path: "/perfil",
-    element: <Perfil />,
+    element: (
+      <RequireLogin>
+        <Perfil />
+      </RequireLogin>
+    ),
   },
   {
     path: "/matricula",

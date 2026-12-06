@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
 import Swal from "sweetalert2";
+import { obterIdUsuario } from "../utils/sessao";
 import {
   criarAvaliacaoCurso,
   listarAvaliacoesCurso,
@@ -88,7 +89,7 @@ export default function AvaliacaoForm({ cursoId }) {
 
       const dados = {
         cursoId: Number(cursoId),
-        usuarioId: Number(sessionStorage.getItem("idUsuario")),
+        usuarioId: Number(obterIdUsuario()),
         avaliacao: Number(nota),
         comentario: comentario.trim(),
       };
@@ -260,7 +261,7 @@ export default function AvaliacaoForm({ cursoId }) {
             </div>
 
             <p className="text-gray-600 leading-relaxed">{item.comentario}</p>
-            {Number(sessionStorage.getItem("idUsuario")) === item.usuario?.id && (
+            {Number(obterIdUsuario()) === item.usuario?.id && (
               <div className="flex gap-4 mt-4">
                 <button
                   type="button"

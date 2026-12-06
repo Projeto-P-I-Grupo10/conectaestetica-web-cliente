@@ -1,6 +1,7 @@
 import { Eye, EyeOff, Lock, X } from "lucide-react";
 import { useState } from "react";
 import { atualizarSenhaUsuario } from "../service/usuarios";
+import { obterIdUsuario } from "../utils/sessao";
 
 export default function ModalResetNovaSenha({
   open,
@@ -22,7 +23,7 @@ export default function ModalResetNovaSenha({
 
   const allValid = Object.values(validations).every(Boolean);
   const validado = novaSenha === confirmarSenha && confirmarSenha.length > 0;
-   const id = sessionStorage.getItem("idUsuario");
+   const id = obterIdUsuario();
   
   async function atualizarSenhaUsuarioModal() {
       try {

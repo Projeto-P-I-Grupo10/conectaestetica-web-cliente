@@ -67,12 +67,12 @@ export default function ModalDetalhesCurso({ aberto, fecharModal, curso }) {
 
             <div>
               <h2 className="text-2xl font-light text-[#3d2b1f]">
-                Pagamento confirmado
+                Detalhes do curso
               </h2>
 
-              <p className="text-sm text-gray-500 mt-1">
+              {/* <p className="text-sm text-gray-500 mt-1">
                 Confirmamos o pagamento da sua inscrição.
-              </p>
+              </p> */}
             </div>
           </div>
 
