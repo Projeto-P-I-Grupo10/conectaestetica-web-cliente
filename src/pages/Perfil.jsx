@@ -301,7 +301,7 @@ export default function PerfilUsuario() {
                       >
                         {/* IMAGEM */}
                         <img
-                          src={curso.imagemCurso}
+                          src={`img/${curso.imagemCurso}`}
                           alt={curso.nomeCurso}
                           className="
                             w-full
