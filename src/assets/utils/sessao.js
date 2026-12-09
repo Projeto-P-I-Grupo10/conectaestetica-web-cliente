@@ -10,6 +10,7 @@ import { useSyncExternalStore } from "react";
 const TOKEN = "token";
 const ID_USUARIO = "idUsuario";
 const TIPO_USUARIO = "tipoUsuario";
+const EMAIL = "email";
 // Momento (ms, no relógio deste navegador) em que o token vence
 const EXPIRA_EM = "sessaoExpiraEm";
 const CHAVES = [TOKEN, ID_USUARIO, TIPO_USUARIO, EXPIRA_EM];
@@ -55,7 +56,8 @@ function notificar(avisarTelas = true) {
   if (avisarTelas) ouvintes.forEach((ouvinte) => ouvinte());
 }
 
-export function salvarSessao({ token, id, tipoUsuario }) {
+export function salvarSessao({ token, id, tipoUsuario, email }) {
+  localStorage.setItem(EMAIL, email);
   localStorage.setItem(TOKEN, token);
   localStorage.setItem(ID_USUARIO, id);
   localStorage.setItem(TIPO_USUARIO, tipoUsuario);

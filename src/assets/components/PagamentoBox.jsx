@@ -242,7 +242,7 @@ export default function PagamentoBox({ id }) {
   async function handlePagamento(tipo, cursoData) {
     if (tipo !== "pix") return;
 
-    var email = sessionStorage.getItem("email");
+    var email = localStorage.getItem("email");
 
     const dadosPag = {
       metodoPagamento: tipo,
